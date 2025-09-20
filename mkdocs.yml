@@ -1,0 +1,166 @@
+site_name: TPT Millennium - Theoretical Problems Toolkit
+site_description: A desktop application for computational exploration of major mathematical problems
+site_author: TPT Millennium Project
+site_url: https://tpt-millennium.github.io/
+
+repo_name: tpt-millennium/tpt-millennium
+repo_url: https://github.com/tpt-millennium/tpt-millennium
+edit_uri: edit/main/docs/
+
+copyright: Copyright &copy; 2025 TPT Millennium Project
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue
+      accent: blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue
+      accent: blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+
+  features:
+    - announce.dismiss
+    - content.action.edit
+    - content.action.view
+    - content.code.annotate
+    - content.code.copy
+    - content.code.select
+    - content.footnote.tooltips
+    - content.tabs.link
+    - content.tooltips
+    - header.autohide
+    - navigation.expand
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - navigation.prune
+    - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
+    - toc.integrate
+
+plugins:
+  - search
+  - minify:
+      minify_html: true
+  - git-revision-date-localized:
+      enable_creation_date: true
+      type: timeago
+  - git-committers:
+      repository: tpt-millennium/tpt-millennium
+      branch: main
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - meta
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.magiclink:
+      normalize_issue_symbols: true
+      repo_url_shorthand: true
+      user: tpt-millennium
+      repo: tpt-millennium
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.snippets:
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+      combine_header_slug: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Installation: getting-started/installation.md
+      - Quick Start: getting-started/quick-start.md
+      - System Requirements: getting-started/requirements.md
+  - User Guide:
+      - Interface Overview: user-guide/interface.md
+      - Mathematical Problems: user-guide/problems.md
+      - Exporting Results: user-guide/exporting.md
+      - Troubleshooting: user-guide/troubleshooting.md
+  - Mathematical Background:
+      - Millennium Prize Problems: math-background/millennium-problems.md
+      - Computational Methods: math-background/computational-methods.md
+      - Algorithm Details: math-background/algorithms.md
+  - Developer Guide:
+      - API Documentation: developer/api.md
+      - Contributing: developer/contributing.md
+      - Architecture: developer/architecture.md
+  - Research:
+      - Publications: research/publications.md
+      - Benchmarks: research/benchmarks.md
+      - Validation: research/validation.md
+  - About:
+      - Project Summary: about/project-summary.md
+      - License: about/license.md
+      - Contact: about/contact.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/tpt-millennium/tpt-millennium
+    - icon: fontawesome/brands/python
+      link: https://python.org
+    - icon: fontawesome/solid/calculator
+      link: https://en.wikipedia.org/wiki/Millennium_Prize_Problems
+
+  generator: false
+
+# Extensions
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/extra.js

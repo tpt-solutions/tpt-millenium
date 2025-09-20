@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  tpt-millennium:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tpt-millennium
+    volumes:
+      # Mount exports directory to persist results
+      - ./exports:/app/exports
+      # Mount logs directory to persist logs
+      - ./logs:/app/logs
+      # Mount test reports
+      - ./test_reports:/app/test_reports
+    environment:
+      # GUI settings for headless operation
+      - QT_QPA_PLATFORM=offscreen
+      - DISPLAY=:99
+      - XDG_RUNTIME_DIR=/tmp/runtime-tpt
+    # For GUI applications, you might need to run with host display
+    # Uncomment the following lines for GUI support on Linux:
+    # environment:
+    #   - DISPLAY=${DISPLAY}
+    # volumes:
+    #   - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    #   - ${XAUTHORITY:-$HOME/.Xauthority}:/root/.Xauthority:rw
+    # network_mode: host
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.path.insert(0, '.'); from main import main; print('OK')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "org.opencontainers.image.title=TPT Millennium"
+      - "org.opencontainers.image.description=Theoretical Problems Toolkit"
+      - "org.opencontainers.image.version=1.0.0"
+
+  # Optional: X11 server for GUI support
+  x11-server:
+    image: x11docker/xfce
+    container_name: tpt-x11-server
+    ports:
+      - "8080:80"
+    environment:
+      - DISPLAY=:1
+    profiles:
+      - gui
+
+networks:
+  default:
+    name: tpt-network
