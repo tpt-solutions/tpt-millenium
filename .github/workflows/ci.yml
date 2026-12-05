@@ -20,7 +20,19 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ['3.8', '3.9', '3.10', '3.11', '3.12']
+        python-version: ['3.9', '3.10', '3.11', '3.12']
+        exclude:
+          # Python 3.9 is not in the setup-python manifest for the ubuntu-latest
+          # image (now Ubuntu 26.04); it is run on ubuntu-22.04 below instead.
+          - os: ubuntu-latest
+            python-version: '3.9'
+        include:
+          # Python 3.8 and 3.9 are not in the setup-python manifest for the
+          # ubuntu-latest image (now Ubuntu 26.04), so pin these legs to 22.04.
+          - os: ubuntu-22.04
+            python-version: '3.8'
+          - os: ubuntu-22.04
+            python-version: '3.9'
 
     steps:
     - name: Checkout code
@@ -30,6 +42,14 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
+
+    - name: Install Qt system libraries (Linux)
+      # PyQt6 wheels dlopen libEGL/libGL/xkbcommon at import time; the Ubuntu
+      # runner image does not ship them, so importing PyQt6 fails without these.
+      if: runner.os == 'Linux'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libdbus-1-3 libfontconfig1
 
     - name: Cache pip dependencies
       uses: actions/cache@v4
