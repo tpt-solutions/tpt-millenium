@@ -6,7 +6,7 @@ Provides light and dark theme support for the GUI.
 
 import json
 from pathlib import Path
-from typing import Dict, Any
+from typing import Any, Dict
 
 
 class ThemeManager:
@@ -156,7 +156,40 @@ class ThemeManager:
                     background-color: #007bff;
                     color: white;
                 }
-            """
+
+                /* Problem description boxes (12.10): colours follow the theme. */
+                QLabel#problemDescription {
+                    border: 1px solid #dee2e6;
+                    padding: 10px;
+                }
+                QLabel#problemGuidance {
+                    background-color: #e8f4f8;
+                    border: 1px solid #4a90e2;
+                    border-radius: 3px;
+                    padding: 8px;
+                }
+                QLabel#problemDescription[tint="riemann"] {
+                    background-color: #f0f8ff;
+                }
+                QLabel#problemDescription[tint="bsd"] {
+                    background-color: #f0fff0;
+                }
+                QLabel#problemDescription[tint="hodge"] {
+                    background-color: #f5f5dc;
+                }
+                QLabel#problemDescription[tint="navier_stokes"] {
+                    background-color: #e0ffff;
+                }
+                QLabel#problemDescription[tint="p_vs_np"] {
+                    background-color: #fff0f5;
+                }
+                QLabel#problemDescription[tint="waring"] {
+                    background-color: #fffacd;
+                }
+                QLabel#problemDescription[tint="yang_mills"] {
+                    background-color: #e6e6fa;
+                }
+            """,
         }
 
         # Default dark theme
@@ -292,15 +325,48 @@ class ThemeManager:
                     background-color: #007bff;
                     color: white;
                 }
-            """
+
+                /* Problem description boxes (12.10): colours follow the theme. */
+                QLabel#problemDescription {
+                    border: 1px solid #495057;
+                    padding: 10px;
+                }
+                QLabel#problemGuidance {
+                    background-color: #1c3340;
+                    border: 1px solid #4a90e2;
+                    border-radius: 3px;
+                    padding: 8px;
+                }
+                QLabel#problemDescription[tint="riemann"] {
+                    background-color: #1c2a38;
+                }
+                QLabel#problemDescription[tint="bsd"] {
+                    background-color: #1c3020;
+                }
+                QLabel#problemDescription[tint="hodge"] {
+                    background-color: #34321f;
+                }
+                QLabel#problemDescription[tint="navier_stokes"] {
+                    background-color: #1b3536;
+                }
+                QLabel#problemDescription[tint="p_vs_np"] {
+                    background-color: #3a2430;
+                }
+                QLabel#problemDescription[tint="waring"] {
+                    background-color: #363419;
+                }
+                QLabel#problemDescription[tint="yang_mills"] {
+                    background-color: #2a2740;
+                }
+            """,
         }
 
         # Try to load custom themes from files
         for theme_file in self.themes_dir.glob("*.json"):
             try:
-                with open(theme_file, 'r') as f:
+                with open(theme_file, "r") as f:
                     theme_data = json.load(f)
-                    theme_name = theme_data.get('name', theme_file.stem)
+                    theme_name = theme_data.get("name", theme_file.stem)
                     themes[theme_name.lower()] = theme_data
             except Exception as e:
                 print(f"Warning: Could not load theme {theme_file}: {e}")
@@ -314,7 +380,7 @@ class ThemeManager:
         Returns:
             dict: Theme key -> theme name mapping
         """
-        return {key: theme['name'] for key, theme in self.themes.items()}
+        return {key: theme["name"] for key, theme in self.themes.items()}
 
     def set_theme(self, theme_key: str) -> bool:
         """
@@ -355,8 +421,8 @@ class ThemeManager:
 
         theme = self.themes.get(theme_key)
         if theme:
-            return theme.get('stylesheet', '')
-        return ''
+            return theme.get("stylesheet", "")
+        return ""
 
     def save_theme(self, theme_key: str, theme_data: Dict[str, Any]):
         """
@@ -368,7 +434,7 @@ class ThemeManager:
         """
         theme_file = self.themes_dir / f"{theme_key}.json"
         try:
-            with open(theme_file, 'w') as f:
+            with open(theme_file, "w") as f:
                 json.dump(theme_data, f, indent=2)
             # Reload themes
             self.themes = self._load_themes()
@@ -394,12 +460,14 @@ class ThemeManager:
 # Global theme manager instance
 _theme_manager = None
 
+
 def get_theme_manager():
     """Get the global theme manager instance."""
     global _theme_manager
     if _theme_manager is None:
         _theme_manager = ThemeManager()
     return _theme_manager
+
 
 def apply_theme_to_widget(widget, theme_key: str = None):
     """

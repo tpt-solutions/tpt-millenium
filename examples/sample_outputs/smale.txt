@@ -1,0 +1,27 @@
+Smale's Problems - Computational Mathematics
+==================================================
+Problem 1
+Precision: 20
+Max iterations: 5
+
+Problem 1: Linear Programming Complexity
+----------------------------------------
+Investigating the computational complexity of linear programming.
+
+This problem asks whether the ellipsoid method or other
+polynomial-time algorithms can solve linear programming
+problems efficiently in practice.
+
+Implementation: Simplex vs Interior Point Methods
+
+Example Linear Program:
+Maximize: 2x + 3y
+Subject to: x + y ≤ 4, x ≥ 0, y ≥ 0
+Optimal solution: x = 0, y = 4
+Optimal value: 12
+
+Note: Khachiyan's ellipsoid method (1979) shows LP is
+polynomial-time solvable, but practical implementations
+often use the simplex method despite worst-case exponential time.
+
+Computation completed in 0.00 seconds

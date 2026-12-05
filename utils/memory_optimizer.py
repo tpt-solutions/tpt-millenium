@@ -5,13 +5,14 @@ Provides memory-efficient data structures and algorithms for large computations.
 """
 
 import gc
-import psutil
 import os
-from typing import Dict, List, Any, Optional, Generator
-import numpy as np
-from collections import deque
 import threading
 import time
+from collections import deque
+from typing import Any, Dict, Generator, List, Optional
+
+import numpy as np
+import psutil
 
 
 class MemoryMonitor:
@@ -44,12 +45,12 @@ class MemoryMonitor:
         system_total_mb = system_memory.total / (1024 * 1024)
 
         stats = {
-            'process_rss_mb': rss_mb,
-            'process_vms_mb': vms_mb,
-            'process_percent': memory_percent,
-            'system_used_mb': system_used_mb,
-            'system_total_mb': system_total_mb,
-            'system_percent': system_memory.percent / 100.0
+            "process_rss_mb": rss_mb,
+            "process_vms_mb": vms_mb,
+            "process_percent": memory_percent,
+            "system_used_mb": system_used_mb,
+            "system_total_mb": system_total_mb,
+            "system_percent": system_memory.percent / 100.0,
         }
 
         # Store in history
@@ -60,40 +61,48 @@ class MemoryMonitor:
     def should_trigger_warning(self) -> bool:
         """Check if memory usage should trigger a warning."""
         current = self.get_memory_usage()
-        return current['process_percent'] / 100.0 >= self.warning_threshold
+        return current["process_percent"] / 100.0 >= self.warning_threshold
 
     def should_trigger_critical(self) -> bool:
         """Check if memory usage should trigger critical actions."""
         current = self.get_memory_usage()
-        return current['process_percent'] / 100.0 >= self.critical_threshold
+        return current["process_percent"] / 100.0 >= self.critical_threshold
 
     def get_memory_recommendations(self) -> List[str]:
         """Get memory optimization recommendations based on current usage."""
         current = self.get_memory_usage()
         recommendations = []
 
-        if current['process_percent'] / 100.0 > self.critical_threshold:
-            recommendations.extend([
-                "CRITICAL: Memory usage is very high!",
-                "Consider reducing lattice sizes or computation parameters",
-                "Try processing data in smaller batches",
-                "Consider using memory-mapped files for large datasets"
-            ])
-        elif current['process_percent'] / 100.0 > self.warning_threshold:
-            recommendations.extend([
-                "WARNING: Memory usage is high",
-                "Consider optimizing data structures",
-                "Try using generators for large computations",
-                "Consider clearing unused variables and calling gc.collect()"
-            ])
+        if current["process_percent"] / 100.0 > self.critical_threshold:
+            recommendations.extend(
+                [
+                    "CRITICAL: Memory usage is very high!",
+                    "Consider reducing lattice sizes or computation parameters",
+                    "Try processing data in smaller batches",
+                    "Consider using memory-mapped files for large datasets",
+                ]
+            )
+        elif current["process_percent"] / 100.0 > self.warning_threshold:
+            recommendations.extend(
+                [
+                    "WARNING: Memory usage is high",
+                    "Consider optimizing data structures",
+                    "Try using generators for large computations",
+                    "Consider clearing unused variables and calling gc.collect()",
+                ]
+            )
 
         # Check for memory growth trend
         if len(self.memory_history) >= 10:
             recent = list(self.memory_history)[-10:]
-            growth_trend = np.polyfit(range(len(recent)), [m['process_rss_mb'] for m in recent], 1)[0]
+            growth_trend = np.polyfit(
+                range(len(recent)), [m["process_rss_mb"] for m in recent], 1
+            )[0]
 
             if growth_trend > 100:  # Growing more than 100MB per measurement
-                recommendations.append("WARNING: Memory usage is growing rapidly - possible memory leak")
+                recommendations.append(
+                    "WARNING: Memory usage is growing rapidly - possible memory leak"
+                )
 
         return recommendations
 
@@ -180,7 +189,9 @@ class StreamingProcessor:
         self.max_memory_mb = max_memory_mb
         self.memory_monitor = MemoryMonitor()
 
-    def process_in_batches(self, data_generator: Generator, processor_func) -> Generator:
+    def process_in_batches(
+        self, data_generator: Generator, processor_func
+    ) -> Generator:
         """
         Process data in batches to control memory usage.
 
@@ -199,7 +210,7 @@ class StreamingProcessor:
             if len(batch) >= self.batch_size:
                 # Check memory usage
                 memory_stats = self.memory_monitor.get_memory_usage()
-                if memory_stats['process_rss_mb'] > self.max_memory_mb:
+                if memory_stats["process_rss_mb"] > self.max_memory_mb:
                     gc.collect()  # Force garbage collection
 
                 # Process batch
@@ -282,8 +293,8 @@ class OptimizedLattice:
 
     def _init_memory_mapped(self):
         """Initialize memory-mapped lattice for very large sizes."""
-        import tempfile
         import mmap
+        import tempfile
 
         # Create temporary file for memory mapping
         temp_file = tempfile.NamedTemporaryFile(delete=False)
@@ -294,19 +305,25 @@ class OptimizedLattice:
         array_bytes = array_size * 8  # 8 bytes per float64
 
         # Pre-allocate file
-        with open(temp_file.name, 'wb') as f:
-            f.write(b'\x00' * array_bytes)
+        with open(temp_file.name, "wb") as f:
+            f.write(b"\x00" * array_bytes)
 
         # Memory map the file
-        self.mapped_file = open(temp_file.name, 'r+b')
-        self.lattice = np.memmap(self.mapped_file, dtype=np.float64,
-                                mode='r+', shape=(self.size, self.size, 2, 3))
+        self.mapped_file = open(temp_file.name, "r+b")
+        self.lattice = np.memmap(
+            self.mapped_file,
+            dtype=np.float64,
+            mode="r+",
+            shape=(self.size, self.size, 2, 3),
+        )
         self.temp_filename = temp_file.name
 
     def _init_chunked(self):
         """Initialize chunked lattice for normal sizes."""
         # Use memory-efficient storage
-        self.lattice = np.zeros((self.size, self.size, 2, 3), dtype=np.float32)  # Use float32 to save memory
+        self.lattice = np.zeros(
+            (self.size, self.size, 2, 3), dtype=np.float32
+        )  # Use float32 to save memory
 
     def __getitem__(self, key):
         """Get lattice value."""
@@ -318,7 +335,9 @@ class OptimizedLattice:
 
     def randomize(self):
         """Randomize lattice values."""
-        self.lattice = np.random.uniform(-1, 1, self.lattice.shape).astype(self.lattice.dtype)
+        self.lattice = np.random.uniform(-1, 1, self.lattice.shape).astype(
+            self.lattice.dtype
+        )
 
     def cleanup(self):
         """Clean up resources."""
@@ -331,12 +350,14 @@ class OptimizedLattice:
 _memory_monitor = None
 _computation_cache = None
 
+
 def get_memory_monitor():
     """Get global memory monitor instance."""
     global _memory_monitor
     if _memory_monitor is None:
         _memory_monitor = MemoryMonitor()
     return _memory_monitor
+
 
 def get_computation_cache():
     """Get global computation cache instance."""
@@ -354,16 +375,18 @@ def force_garbage_collection():
     after = get_memory_monitor().get_memory_usage()
 
     return {
-        'freed_mb': before['process_rss_mb'] - after['process_rss_mb'],
-        'before_mb': before['process_rss_mb'],
-        'after_mb': after['process_rss_mb']
+        "freed_mb": before["process_rss_mb"] - after["process_rss_mb"],
+        "before_mb": before["process_rss_mb"],
+        "after_mb": after["process_rss_mb"],
     }
+
 
 def optimize_numpy_arrays():
     """Apply numpy memory optimizations."""
     # Disable numpy's memory pool for more predictable memory usage
     # This can help with memory fragmentation issues
-    os.environ['NUMPY_MADVISE_HUGEPAGE'] = '0'
+    os.environ["NUMPY_MADVISE_HUGEPAGE"] = "0"
+
 
 def get_memory_optimization_tips() -> List[str]:
     """Get general memory optimization tips."""
@@ -375,7 +398,7 @@ def get_memory_optimization_tips() -> List[str]:
         "Call gc.collect() periodically during long computations",
         "Use memory-mapped files for very large datasets",
         "Consider using sparse data structures for sparse data",
-        "Profile memory usage regularly during development"
+        "Profile memory usage regularly during development",
     ]
 
 

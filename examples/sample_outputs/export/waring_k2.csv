@@ -1,0 +1,15 @@
+parameter,value,problem,timestamp,software_version,precision
+k,2,Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+max_n,50,Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+check_existing,False,Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: Distribution of terms needed,,Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: 1 terms,7 numbers (14.0%),Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: 2 terms,17 numbers (34.0%),Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: 3 terms,19 numbers (38.0%),Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: 4 terms,7 numbers (14.0%),Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: INTERESTING FINDINGS,,Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: • Available 2-th powers up to 50,"[1, 4, 9, 16, 25, 36, 49]",Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: (Largest base,"7, total powers: 7)",Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: • Numbers requiring maximum 4 terms,"[7, 15, 23, 28, 31, 39, 47]",Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: • Perfect 2-th powers found,"[1, 4, 9, 16, 25, 36, 49]",Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified
+result: Example representations (optimal decompositions),,Waring's Problem,2026-12-06T03:08:56,1.0.0,not specified

@@ -4,13 +4,23 @@ Computes the Waring number g(k) - the smallest number such that every positive i
 is the sum of at most g(k) k-th powers.
 """
 
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QSpinBox,
-    QTextEdit, QProgressBar, QGroupBox, QCheckBox
-)
-from PyQt6.QtCore import QThread, pyqtSignal
-import time
 import math
+import time
+
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from utils.thread_guard import guard_run
 
 
 class WaringComputationThread(QThread):
@@ -37,6 +47,7 @@ class WaringComputationThread(QThread):
         self.start_time = None
         self.timeout_seconds = 300  # 5 minute timeout for Waring computations
 
+    @guard_run
     def run(self):
         """Run Waring's problem computations."""
         results = []
@@ -84,20 +95,30 @@ class WaringComputationThread(QThread):
         results.append("INTERESTING FINDINGS:")
 
         # Show available powers for this k and n range
-        max_power_base = int(math.pow(max_n, 1/self.k))
-        available_powers = [i**self.k for i in range(1, max_power_base + 1) if i**self.k <= max_n]
-        results.append(f"• Available {self.k}-th powers up to {max_n}: {available_powers[:10]}{'...' if len(available_powers) > 10 else ''}")
-        results.append(f"  (Largest base: {max_power_base}, total powers: {len(available_powers)})")
+        max_power_base = int(math.pow(self.max_n, 1 / self.k))
+        available_powers = [
+            i**self.k for i in range(1, max_power_base + 1) if i**self.k <= self.max_n
+        ]
+        results.append(
+            f"• Available {self.k}-th powers up to {self.max_n}: {available_powers[:10]}{'...' if len(available_powers) > 10 else ''}"
+        )
+        results.append(
+            f"  (Largest base: {max_power_base}, total powers: {len(available_powers)})"
+        )
 
         # Theoretical bounds
         if self.k >= 2:
             # Rough upper bound from theory
-            theoretical_bound = int((max_n * self.k) ** (1/self.k)) + self.k
-            results.append(f"• Theoretical upper bound g({self.k}) ≤ {theoretical_bound} (rough estimate)")
+            theoretical_bound = int((self.max_n * self.k) ** (1 / self.k)) + self.k
+            results.append(
+                f"• Theoretical upper bound g({self.k}) ≤ {theoretical_bound} (rough estimate)"
+            )
 
         # Numbers requiring maximum terms
         if max_terms_numbers:
-            results.append(f"• Numbers requiring maximum {g_k} terms: {max_terms_numbers[:10]}{'...' if len(max_terms_numbers) > 10 else ''}")
+            results.append(
+                f"• Numbers requiring maximum {g_k} terms: {max_terms_numbers[:10]}{'...' if len(max_terms_numbers) > 10 else ''}"
+            )
             if len(max_terms_numbers) > 10:
                 results.append(f"  (Total: {len(max_terms_numbers)} numbers)")
 
@@ -106,8 +127,8 @@ class WaringComputationThread(QThread):
         for n in range(1, min(self.max_n + 1, 1000)):
             if n == 1 or (n > 1 and min_terms[n] == 1):
                 # Check if it's a perfect k-th power
-                root = round(n ** (1/self.k))
-                if root ** self.k == n:
+                root = round(n ** (1 / self.k))
+                if root**self.k == n:
                     perfect_powers.append(n)
 
         if perfect_powers:
@@ -116,7 +137,7 @@ class WaringComputationThread(QThread):
         # Check for numbers that might be "exceptional"
         exceptional = []
         for n in range(1, min(self.max_n + 1, 1000)):
-            if min_terms[n] > min_terms[n-1] + 1 and n > 1:
+            if min_terms[n] > min_terms[n - 1] + 1 and n > 1:
                 exceptional.append((n, min_terms[n]))
 
         if exceptional and len(exceptional) <= 5:
@@ -129,13 +150,17 @@ class WaringComputationThread(QThread):
             known_exact = {
                 2: 4,  # Lagrange's theorem
                 3: 9,  # Wieferich
-                4: 19, # Balasubramanian et al.
-                5: 37  # Chen
+                4: 19,  # Balasubramanian et al.
+                5: 37,  # Chen
             }
             if self.k in known_exact and g_k <= known_exact[self.k]:
-                results.append(f"• CONFIRMED: g({self.k}) ≤ {g_k} matches known result g({self.k}) = {known_exact[self.k]}")
+                results.append(
+                    f"• CONFIRMED: g({self.k}) ≤ {g_k} matches known result g({self.k}) = {known_exact[self.k]}"
+                )
             elif g_k > known_exact.get(self.k, 0):
-                results.append(f"• POTENTIAL DISCOVERY: Found number requiring {g_k} terms (known bound is {known_exact.get(self.k, 'unknown')})")
+                results.append(
+                    f"• POTENTIAL DISCOVERY: Found number requiring {g_k} terms (known bound is {known_exact.get(self.k, 'unknown')})"
+                )
 
         # Show some example representations
         results.append("")
@@ -144,7 +169,9 @@ class WaringComputationThread(QThread):
             if n <= self.max_n:
                 representation = self.find_representation(n, self.k, min_terms)
                 if representation:
-                    powers_str = " + ".join([f"{base}^{self.k}" for base in representation])
+                    powers_str = " + ".join(
+                        [f"{base}^{self.k}" for base in representation]
+                    )
                     results.append(f"{n} = {powers_str} ({len(representation)} terms)")
 
         self.result_ready.emit("\n".join(results))
@@ -161,7 +188,7 @@ class WaringComputationThread(QThread):
             7: "143 (Kubina & Wunderlich, 1985)",
             8: "279 (Kubina & Wunderlich, 1985)",
             9: "548 (Kubina & Wunderlich, 1985)",
-            10: "1079 (Kubina & Wunderlich, 1985)"
+            10: "1079 (Kubina & Wunderlich, 1985)",
         }
         return known_bounds.get(k)
 
@@ -187,21 +214,21 @@ class WaringComputationThread(QThread):
     def compute_min_terms_dp(self, k, max_n):
         """Compute minimum terms needed for all n up to max_n using DP."""
         # dp[i] = min number of k-th powers summing to i
-        max_power = int(math.pow(max_n, 1/k)) + 1
+        max_power = int(math.pow(max_n, 1 / k)) + 1
         powers = [i**k for i in range(max_power + 1)]
 
         # Initialize dp array
-        dp = [float('inf')] * (max_n + 1)
+        dp = [float("inf")] * (max_n + 1)
         dp[0] = 0
 
         for power in powers:
             for i in range(power, max_n + 1):
-                if dp[i - power] != float('inf'):
+                if dp[i - power] != float("inf"):
                     dp[i] = min(dp[i], dp[i - power] + 1)
 
         # Fallback for any remaining inf values
         for i in range(1, max_n + 1):
-            if dp[i] == float('inf'):
+            if dp[i] == float("inf"):
                 dp[i] = i  # Use i ones as fallback
 
         return dp
@@ -213,19 +240,19 @@ class WaringComputationThread(QThread):
 
         # Use dynamic programming approach
         # dp[i] = min number of k-th powers summing to i
-        max_power = int(math.pow(n, 1/k)) + 1
+        max_power = int(math.pow(n, 1 / k)) + 1
         powers = [i**k for i in range(max_power + 1)]
 
         # Initialize dp array
-        dp = [float('inf')] * (n + 1)
+        dp = [float("inf")] * (n + 1)
         dp[0] = 0
 
         for power in powers:
             for i in range(power, n + 1):
-                if dp[i - power] != float('inf'):
+                if dp[i - power] != float("inf"):
                     dp[i] = min(dp[i], dp[i - power] + 1)
 
-        return dp[n] if dp[n] != float('inf') else n  # Fallback
+        return dp[n] if dp[n] != float("inf") else n  # Fallback
 
     def find_representation(self, n, k, min_terms_dp):
         """Find an optimal representation of n as sum of k-th powers."""
@@ -239,11 +266,14 @@ class WaringComputationThread(QThread):
         while current > 0:
             # Find the largest power that could have been used
             found = False
-            max_power_base = int(math.pow(current, 1/k)) + 1
+            max_power_base = int(math.pow(current, 1 / k)) + 1
 
             for base in range(max_power_base, 0, -1):
-                power = base ** k
-                if power <= current and min_terms_dp[current - power] == min_terms_dp[current] - 1:
+                power = base**k
+                if (
+                    power <= current
+                    and min_terms_dp[current - power] == min_terms_dp[current] - 1
+                ):
                     representation.append(base)
                     current -= power
                     found = True
@@ -294,7 +324,8 @@ class WaringProblemWidget(QWidget):
             "This computes upper bounds for g(k) by testing representations up to a given limit."
         )
         description.setWordWrap(True)
-        description.setStyleSheet("background-color: #fffacd; padding: 10px; border: 1px solid #ddd;")
+        description.setObjectName("problemDescription")
+        description.setProperty("tint", "waring")
         layout.addWidget(description)
 
         # Parameters group
@@ -304,31 +335,41 @@ class WaringProblemWidget(QWidget):
         # Power k
         k_layout = QHBoxLayout()
         k_label = QLabel("Power k:")
-        k_label.setToolTip("The exponent k in k-th powers (e.g., squares for k=2, cubes for k=3)")
+        k_label.setToolTip(
+            "The exponent k in k-th powers (e.g., squares for k=2, cubes for k=3)"
+        )
         k_layout.addWidget(k_label)
         self.k_input = QSpinBox()
         self.k_input.setRange(2, 20)
         self.k_input.setValue(2)
-        self.k_input.setToolTip("Power exponent k (2-20, k=2 is squares, k=3 is cubes, etc.)")
+        self.k_input.setToolTip(
+            "Power exponent k (2-20, k=2 is squares, k=3 is cubes, etc.)"
+        )
         k_layout.addWidget(self.k_input)
         params_layout.addLayout(k_layout)
 
         # Maximum n
         n_layout = QHBoxLayout()
         n_label = QLabel("Test up to n:")
-        n_label.setToolTip("Largest number to test for sum-of-k-th-powers representations")
+        n_label.setToolTip(
+            "Largest number to test for sum-of-k-th-powers representations"
+        )
         n_layout.addWidget(n_label)
         self.max_n_input = QSpinBox()
         self.max_n_input.setRange(10, 100000)
         self.max_n_input.setValue(1000)
-        self.max_n_input.setToolTip("Maximum n to test (10-100,000). For higher k, use larger n to get meaningful results. Suggested: k=2→1000, k=3→10000, k=4→50000, k≥5→100000")
+        self.max_n_input.setToolTip(
+            "Maximum n to test (10-100,000). For higher k, use larger n to get meaningful results. Suggested: k=2→1000, k=3→10000, k=4→50000, k≥5→100000"
+        )
         n_layout.addWidget(self.max_n_input)
         params_layout.addLayout(n_layout)
 
         # Check known bounds
         self.check_bounds_checkbox = QCheckBox("Show known bounds for g(k)")
         self.check_bounds_checkbox.setChecked(True)
-        self.check_bounds_checkbox.setToolTip("Display known mathematical bounds for the Waring number g(k) from literature")
+        self.check_bounds_checkbox.setToolTip(
+            "Display known mathematical bounds for the Waring number g(k) from literature"
+        )
         params_layout.addWidget(self.check_bounds_checkbox)
 
         layout.addWidget(params_group)
@@ -367,7 +408,11 @@ class WaringProblemWidget(QWidget):
             check_existing = self.check_bounds_checkbox.isChecked()
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -394,12 +439,12 @@ class WaringProblemWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': 'Waring\'s Problem Analysis',
-            'k': self.k_input.value(),
-            'max_n': self.max_n_input.value(),
-            'check_bounds': self.check_bounds_checkbox.isChecked(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": "Waring's Problem Analysis",
+            "k": self.k_input.value(),
+            "max_n": self.max_n_input.value(),
+            "check_bounds": self.check_bounds_checkbox.isChecked(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):

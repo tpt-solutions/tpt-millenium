@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "problem": "Waring's Problem",
+    "timestamp": "2026-12-06T03:08:56",
+    "export_format": "JSON",
+    "software": "TPT Millennium v1.0.0",
+    "software_version": "1.0.0",
+    "precision": "not specified"
+  },
+  "parameters": {
+    "k": 2,
+    "max_n": 50,
+    "check_existing": false
+  },
+  "results": "Starting Waring's Problem Analysis\nPower k = 2\nTesting up to n = 50\n\nComputed g(2) ≤ 4 for n ≤ 50\nComputation time: 0.00 seconds\n\nDistribution of terms needed:\n  1 terms: 7 numbers (14.0%)\n  2 terms: 17 numbers (34.0%)\n  3 terms: 19 numbers (38.0%)\n  4 terms: 7 numbers (14.0%)\n\nINTERESTING FINDINGS:\n• Available 2-th powers up to 50: [1, 4, 9, 16, 25, 36, 49]\n  (Largest base: 7, total powers: 7)\n• Theoretical upper bound g(2) ≤ 12 (rough estimate)\n• Numbers requiring maximum 4 terms: [7, 15, 23, 28, 31, 39, 47]\n• Perfect 2-th powers found: [1, 4, 9, 16, 25, 36, 49]\n\nExample representations (optimal decompositions):\n1 = 1^2 (1 terms)\n2 = 1^2 + 1^2 (2 terms)\n3 = 1^2 + 1^2 + 1^2 (3 terms)\n4 = 2^2 (1 terms)\n5 = 1^2 + 2^2 (2 terms)\n6 = 1^2 + 1^2 + 2^2 (3 terms)\n7 = 1^2 + 1^2 + 1^2 + 2^2 (4 terms)\n8 = 2^2 + 2^2 (2 terms)\n9 = 3^2 (1 terms)\n10 = 1^2 + 3^2 (2 terms)\n11 = 1^2 + 1^2 + 3^2 (3 terms)\n12 = 2^2 + 2^2 + 2^2 (3 terms)\n13 = 2^2 + 3^2 (2 terms)\n14 = 1^2 + 2^2 + 3^2 (3 terms)\n15 = 1^2 + 1^2 + 2^2 + 3^2 (4 terms)\n16 = 4^2 (1 terms)\n17 = 1^2 + 4^2 (2 terms)\n18 = 3^2 + 3^2 (2 terms)\n19 = 1^2 + 3^2 + 3^2 (3 terms)\n20 = 2^2 + 4^2 (2 terms)"
+}

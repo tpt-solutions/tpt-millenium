@@ -4,17 +4,18 @@ GPU Acceleration Framework for TPT Millennium
 Provides CUDA/OpenCL acceleration for mathematical computations.
 """
 
-import numpy as np
-import time
-from typing import Dict, List, Any, Optional, Tuple
-import threading
 import os
+import threading
+import time
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
 
 
 class GPUAccelerator:
     """Base class for GPU acceleration with CUDA/OpenCL support."""
 
-    def __init__(self, backend: str = 'auto'):
+    def __init__(self, backend: str = "auto"):
         """
         Initialize GPU accelerator.
 
@@ -30,7 +31,7 @@ class GPUAccelerator:
         # Try to detect available backends
         self._detect_backends()
 
-        if backend == 'auto':
+        if backend == "auto":
             self._auto_select_backend()
         else:
             self._initialize_backend(backend)
@@ -42,8 +43,9 @@ class GPUAccelerator:
         # Check for CUDA
         try:
             import pycuda.driver as cuda
+
             cuda.init()
-            self.available_backends.append('cuda')
+            self.available_backends.append("cuda")
         except ImportError:
             pass
         except Exception as e:
@@ -52,9 +54,10 @@ class GPUAccelerator:
         # Check for OpenCL
         try:
             import pyopencl as cl
+
             platforms = cl.get_platforms()
             if platforms:
-                self.available_backends.append('opencl')
+                self.available_backends.append("opencl")
         except ImportError:
             pass
         except Exception as e:
@@ -63,8 +66,9 @@ class GPUAccelerator:
         # Check for CuPy (CUDA via Python)
         try:
             import cupy as cp
+
             if cp.cuda.runtime.getDeviceCount() > 0:
-                self.available_backends.append('cupy')
+                self.available_backends.append("cupy")
         except ImportError:
             pass
         except Exception as e:
@@ -73,8 +77,9 @@ class GPUAccelerator:
         # Check for Numba CUDA
         try:
             from numba import cuda as numba_cuda
+
             if numba_cuda.is_available():
-                self.available_backends.append('numba')
+                self.available_backends.append("numba")
         except ImportError:
             pass
         except Exception as e:
@@ -82,7 +87,7 @@ class GPUAccelerator:
 
     def _auto_select_backend(self):
         """Automatically select the best available backend."""
-        priority = ['cupy', 'cuda', 'numba', 'opencl']
+        priority = ["cupy", "cuda", "numba", "opencl"]
 
         for backend in priority:
             if backend in self.available_backends:
@@ -91,85 +96,100 @@ class GPUAccelerator:
 
         # No GPU acceleration available
         print("No GPU acceleration backends available. Using CPU fallback.")
-        self.current_backend = 'cpu'
+        self.current_backend = "cpu"
 
     def _initialize_backend(self, backend: str):
         """Initialize specific backend."""
         try:
-            if backend == 'cuda':
+            if backend == "cuda":
                 import pycuda.driver as cuda
+
                 cuda.init()
                 self.device_count = cuda.Device.count()
-                self.current_backend = 'cuda'
+                self.current_backend = "cuda"
 
-            elif backend == 'opencl':
+            elif backend == "opencl":
                 import pyopencl as cl
+
                 platforms = cl.get_platforms()
-                self.device_count = sum(len(platform.get_devices()) for platform in platforms)
-                self.current_backend = 'opencl'
+                self.device_count = sum(
+                    len(platform.get_devices()) for platform in platforms
+                )
+                self.current_backend = "opencl"
 
-            elif backend == 'cupy':
+            elif backend == "cupy":
                 import cupy as cp
-                self.device_count = cp.cuda.runtime.getDeviceCount()
-                self.current_backend = 'cupy'
 
-            elif backend == 'numba':
+                self.device_count = cp.cuda.runtime.getDeviceCount()
+                self.current_backend = "cupy"
+
+            elif backend == "numba":
                 from numba import cuda as numba_cuda
+
                 self.device_count = len(numba_cuda.gpus)
-                self.current_backend = 'numba'
+                self.current_backend = "numba"
 
             if self.device_count > 0:
                 self.initialized = True
-                print(f"Initialized {backend} backend with {self.device_count} device(s)")
+                print(
+                    f"Initialized {backend} backend with {self.device_count} device(s)"
+                )
             else:
                 print(f"No devices available for {backend} backend")
-                self.current_backend = 'cpu'
+                self.current_backend = "cpu"
 
         except Exception as e:
             print(f"Failed to initialize {backend} backend: {e}")
-            self.current_backend = 'cpu'
+            self.current_backend = "cpu"
 
     def is_available(self) -> bool:
         """Check if GPU acceleration is available."""
-        return self.initialized and self.current_backend != 'cpu'
+        return self.initialized and self.current_backend != "cpu"
 
     def get_device_info(self) -> Dict[str, Any]:
         """Get information about available GPU devices."""
         info = {
-            'backend': self.current_backend,
-            'available_backends': self.available_backends,
-            'device_count': self.device_count,
-            'initialized': self.initialized
+            "backend": self.current_backend,
+            "available_backends": self.available_backends,
+            "device_count": self.device_count,
+            "initialized": self.initialized,
         }
 
-        if self.current_backend == 'cuda':
+        if self.current_backend == "cuda":
             try:
                 import pycuda.driver as cuda
+
                 devices = []
                 for i in range(self.device_count):
                     device = cuda.Device(i)
-                    devices.append({
-                        'name': device.name(),
-                        'memory': device.total_memory() // (1024*1024),  # MB
-                        'compute_capability': device.compute_capability()
-                    })
-                info['devices'] = devices
+                    devices.append(
+                        {
+                            "name": device.name(),
+                            "memory": device.total_memory() // (1024 * 1024),  # MB
+                            "compute_capability": device.compute_capability(),
+                        }
+                    )
+                info["devices"] = devices
             except:
                 pass
 
-        elif self.current_backend == 'cupy':
+        elif self.current_backend == "cupy":
             try:
                 import cupy as cp
+
                 devices = []
                 for i in range(self.device_count):
                     with cp.cuda.Device(i):
                         props = cp.cuda.runtime.getDeviceProperties(i)
-                        devices.append({
-                            'name': props['name'].decode(),
-                            'memory': props['totalGlobalMem'] // (1024*1024),  # MB
-                            'compute_capability': f"{props['major']}.{props['minor']}"
-                        })
-                info['devices'] = devices
+                        devices.append(
+                            {
+                                "name": props["name"].decode(),
+                                "memory": props["totalGlobalMem"]
+                                // (1024 * 1024),  # MB
+                                "compute_capability": f"{props['major']}.{props['minor']}",
+                            }
+                        )
+                info["devices"] = devices
             except:
                 pass
 
@@ -181,15 +201,18 @@ class GPUAccelerator:
             return array
 
         try:
-            if self.current_backend == 'cupy':
+            if self.current_backend == "cupy":
                 import cupy as cp
+
                 return cp.asarray(array)
-            elif self.current_backend == 'cuda':
+            elif self.current_backend == "cuda":
                 import pycuda.driver as cuda
                 import pycuda.gpuarray as gpuarray
+
                 return gpuarray.to_gpu(array)
-            elif self.current_backend == 'numba':
+            elif self.current_backend == "numba":
                 from numba import cuda
+
                 return cuda.to_device(array)
             else:
                 return array
@@ -203,11 +226,11 @@ class GPUAccelerator:
             return gpu_array
 
         try:
-            if self.current_backend == 'cupy':
+            if self.current_backend == "cupy":
                 return gpu_array.get()
-            elif self.current_backend == 'cuda':
+            elif self.current_backend == "cuda":
                 return gpu_array.get()
-            elif self.current_backend == 'numba':
+            elif self.current_backend == "numba":
                 return gpu_array.copy_to_host()
             else:
                 return gpu_array
@@ -229,7 +252,7 @@ class GPUComputation:
             return None
 
         try:
-            if self.gpu.current_backend == 'cuda':
+            if self.gpu.current_backend == "cuda":
                 import pycuda.compiler as compiler
                 import pycuda.driver as cuda
 
@@ -238,7 +261,7 @@ class GPUComputation:
                 self.kernels[kernel_name] = kernel
                 return kernel
 
-            elif self.gpu.current_backend == 'opencl':
+            elif self.gpu.current_backend == "opencl":
                 import pyopencl as cl
 
                 # This would need proper OpenCL context setup
@@ -263,12 +286,12 @@ class GPUComputation:
         kernel = self.kernels[kernel_name]
 
         try:
-            if self.gpu.current_backend == 'cuda':
+            if self.gpu.current_backend == "cuda":
                 kernel(*args, **kwargs)
-            elif self.gpu.current_backend == 'cupy':
+            elif self.gpu.current_backend == "cupy":
                 # CuPy kernels would be implemented differently
                 pass
-            elif self.gpu.current_backend == 'numba':
+            elif self.gpu.current_backend == "numba":
                 # Numba kernels would be implemented differently
                 pass
             else:
@@ -320,14 +343,15 @@ class GPUMathematicalFunctions(GPUComputation):
             return a * b
 
         try:
-            if self.gpu.current_backend == 'cupy':
+            if self.gpu.current_backend == "cupy":
                 import cupy as cp
+
                 a_gpu = cp.asarray(a)
                 b_gpu = cp.asarray(b)
                 result_gpu = a_gpu * b_gpu
                 return result_gpu.get()
 
-            elif self.gpu.current_backend == 'cuda':
+            elif self.gpu.current_backend == "cuda":
                 # Use compiled CUDA kernel
                 import pycuda.driver as cuda
                 import pycuda.gpuarray as gpuarray
@@ -344,8 +368,17 @@ class GPUMathematicalFunctions(GPUComputation):
                 if kernel:
                     block_size = 256
                     grid_size = (len(a) + block_size - 1) // block_size
-                    kernel(a_real, a_imag, b_real, b_imag, result_real, result_imag,
-                          np.int32(len(a)), block=(block_size, 1, 1), grid=(grid_size, 1))
+                    kernel(
+                        a_real,
+                        a_imag,
+                        b_real,
+                        b_imag,
+                        result_real,
+                        result_imag,
+                        np.int32(len(a)),
+                        block=(block_size, 1, 1),
+                        grid=(grid_size, 1),
+                    )
 
                     real_part = result_real.get()
                     imag_part = result_imag.get()
@@ -364,8 +397,9 @@ class GPUMathematicalFunctions(GPUComputation):
             return np.dot(a, b)
 
         try:
-            if self.gpu.current_backend == 'cupy':
+            if self.gpu.current_backend == "cupy":
                 import cupy as cp
+
                 a_gpu = cp.asarray(a)
                 b_gpu = cp.asarray(b)
                 result_gpu = cp.dot(a_gpu, b_gpu)
@@ -445,7 +479,7 @@ class GPULatticeSimulation(GPUComputation):
             return plaquettes
 
         try:
-            if self.gpu.current_backend == 'cupy':
+            if self.gpu.current_backend == "cupy":
                 import cupy as cp
 
                 lattice_gpu = cp.asarray(lattice)
@@ -456,11 +490,13 @@ class GPULatticeSimulation(GPUComputation):
                 for x in range(lattice_size):
                     for y in range(lattice_size):
                         idx = x * lattice_size + y
-                        plaquettes_gpu[idx] = self._compute_single_plaquette(lattice, x, y)
+                        plaquettes_gpu[idx] = self._compute_single_plaquette(
+                            lattice, x, y
+                        )
 
                 return plaquettes_gpu.get()
 
-            elif self.gpu.current_backend == 'cuda':
+            elif self.gpu.current_backend == "cuda":
                 import pycuda.driver as cuda
                 import pycuda.gpuarray as gpuarray
 
@@ -473,8 +509,14 @@ class GPULatticeSimulation(GPUComputation):
                 if kernel:
                     block_size = 256
                     grid_size = (n_sites + block_size - 1) // block_size
-                    kernel(lattice_gpu, plaquettes_gpu, np.int32(lattice_size), np.int32(n_sites),
-                          block=(block_size, 1, 1), grid=(grid_size, 1))
+                    kernel(
+                        lattice_gpu,
+                        plaquettes_gpu,
+                        np.int32(lattice_size),
+                        np.int32(n_sites),
+                        block=(block_size, 1, 1),
+                        grid=(grid_size, 1),
+                    )
 
                     return plaquettes_gpu.get()
 
@@ -502,16 +544,16 @@ class GPULatticeSimulation(GPUComputation):
 
         # Get links around plaquette
         u_right = lattice[x, y, 0]  # x-direction link
-        u_down = lattice[x, y, 1]   # y-direction link
-        u_left = lattice[(x-1) % lattice_size, y, 0]  # left neighbor x-link
-        u_up = lattice[x, (y-1) % lattice_size, 1]    # up neighbor y-link
+        u_down = lattice[x, y, 1]  # y-direction link
+        u_left = lattice[(x - 1) % lattice_size, y, 0]  # left neighbor x-link
+        u_up = lattice[x, (y - 1) % lattice_size, 1]  # up neighbor y-link
 
         # Simplified plaquette calculation (dot products)
         plaquette = (
-            np.dot(u_right, u_down) +
-            np.dot(u_down, u_left) +
-            np.dot(u_left, u_up) +
-            np.dot(u_up, u_right)
+            np.dot(u_right, u_down)
+            + np.dot(u_down, u_left)
+            + np.dot(u_left, u_up)
+            + np.dot(u_up, u_right)
         ) / 4.0
 
         return plaquette
@@ -520,6 +562,7 @@ class GPULatticeSimulation(GPUComputation):
 # Global GPU accelerator instance
 _gpu_accelerator = None
 
+
 def get_gpu_accelerator():
     """Get global GPU accelerator instance."""
     global _gpu_accelerator
@@ -527,10 +570,12 @@ def get_gpu_accelerator():
         _gpu_accelerator = GPUAccelerator()
     return _gpu_accelerator
 
+
 def get_gpu_math_functions():
     """Get GPU-accelerated mathematical functions."""
     accelerator = get_gpu_accelerator()
     return GPUMathematicalFunctions(accelerator)
+
 
 def get_gpu_lattice_simulation():
     """Get GPU-accelerated lattice simulation."""
@@ -582,7 +627,7 @@ def benchmark_gpu_vs_cpu(gpu_func, cpu_func, *args, iterations: int = 10):
         "cpu_time_avg": cpu_avg,
         "speedup": speedup,
         "iterations": iterations,
-        "backend": accelerator.current_backend
+        "backend": accelerator.current_backend,
     }
 
 
@@ -607,8 +652,8 @@ if __name__ == "__main__":
         math_funcs = get_gpu_math_functions()
 
         # Test complex multiplication
-        a = np.array([1+2j, 3+4j, 5+6j], dtype=complex)
-        b = np.array([7+8j, 9+10j, 11+12j], dtype=complex)
+        a = np.array([1 + 2j, 3 + 4j, 5 + 6j], dtype=complex)
+        b = np.array([7 + 8j, 9 + 10j, 11 + 12j], dtype=complex)
 
         gpu_result = math_funcs.complex_multiply(a, b)
         cpu_result = a * b
@@ -624,18 +669,20 @@ if __name__ == "__main__":
         gpu_matrix_result = math_funcs.matrix_multiply(A, B)
         cpu_matrix_result = np.dot(A, B)
 
-        print(f"Matrix multiplication results match: {np.allclose(gpu_matrix_result, cpu_matrix_result, rtol=1e-3)}")
+        print(
+            f"Matrix multiplication results match: {np.allclose(gpu_matrix_result, cpu_matrix_result, rtol=1e-3)}"
+        )
 
         # Benchmark
         print("\nBenchmarking...")
         benchmark = benchmark_gpu_vs_cpu(
-            lambda: math_funcs.matrix_multiply(A, B),
-            lambda: np.dot(A, B),
-            iterations=5
+            lambda: math_funcs.matrix_multiply(A, B), lambda: np.dot(A, B), iterations=5
         )
         print(f"Benchmark results: {benchmark}")
 
     else:
-        print("GPU acceleration not available - install CUDA/OpenCL drivers and libraries")
+        print(
+            "GPU acceleration not available - install CUDA/OpenCL drivers and libraries"
+        )
 
     print("\nGPU acceleration framework test completed!")

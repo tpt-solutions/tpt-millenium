@@ -6,10 +6,12 @@ Tracks and manages history of computational results and sessions.
 
 import json
 import os
-from pathlib import Path
-from datetime import datetime
-from typing import Dict, List, Any, Optional
 from collections import deque
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from version import __version__
 
 
 class ComputationHistory:
@@ -35,9 +37,9 @@ class ComputationHistory:
             return []
 
         try:
-            with open(self.history_file, 'r') as f:
+            with open(self.history_file, "r") as f:
                 data = json.load(f)
-                return data.get('history', [])
+                return data.get("history", [])
         except Exception as e:
             print(f"Warning: Could not load history file: {e}")
             return []
@@ -46,21 +48,26 @@ class ComputationHistory:
         """Save history to disk."""
         try:
             data = {
-                'history': self.history,
-                'metadata': {
-                    'last_updated': datetime.now().isoformat(),
-                    'max_entries': self.max_entries,
-                    'total_entries': len(self.history)
-                }
+                "history": self.history,
+                "metadata": {
+                    "last_updated": datetime.now().isoformat(),
+                    "max_entries": self.max_entries,
+                    "total_entries": len(self.history),
+                },
             }
-            with open(self.history_file, 'w') as f:
+            with open(self.history_file, "w") as f:
                 json.dump(data, f, indent=2, default=str)
         except Exception as e:
             print(f"Error saving history: {e}")
 
-    def add_entry(self, problem_name: str, parameters: Dict[str, Any],
-                  results: Dict[str, Any], computation_time: float,
-                  status: str = "completed"):
+    def add_entry(
+        self,
+        problem_name: str,
+        parameters: Dict[str, Any],
+        results: Dict[str, Any],
+        computation_time: float,
+        status: str = "completed",
+    ):
         """
         Add a new computation entry to history.
 
@@ -72,20 +79,20 @@ class ComputationHistory:
             status (str): Computation status (completed, failed, interrupted)
         """
         entry = {
-            'id': f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{problem_name.lower().replace(' ', '_')}",
-            'timestamp': datetime.now().isoformat(),
-            'problem': problem_name,
-            'parameters': parameters,
-            'results': results,
-            'computation_time': computation_time,
-            'status': status
+            "id": f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{problem_name.lower().replace(' ', '_')}",
+            "timestamp": datetime.now().isoformat(),
+            "problem": problem_name,
+            "parameters": parameters,
+            "results": results,
+            "computation_time": computation_time,
+            "status": status,
         }
 
         self.history.append(entry)
 
         # Maintain maximum entries limit (keep newest)
         if len(self.history) > self.max_entries:
-            self.history = self.history[-self.max_entries:]
+            self.history = self.history[-self.max_entries :]
 
         self._save_history()
 
@@ -101,10 +108,13 @@ class ComputationHistory:
         """
         return self.history[-limit:][::-1]  # Return in reverse chronological order
 
-    def search_entries(self, problem: Optional[str] = None,
-                      status: Optional[str] = None,
-                      date_from: Optional[str] = None,
-                      date_to: Optional[str] = None) -> List[Dict[str, Any]]:
+    def search_entries(
+        self,
+        problem: Optional[str] = None,
+        status: Optional[str] = None,
+        date_from: Optional[str] = None,
+        date_to: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
         """
         Search computation history with filters.
 
@@ -120,18 +130,22 @@ class ComputationHistory:
         filtered = self.history.copy()
 
         if problem:
-            filtered = [e for e in filtered if problem.lower() in e['problem'].lower()]
+            filtered = [e for e in filtered if problem.lower() in e["problem"].lower()]
 
         if status:
-            filtered = [e for e in filtered if e['status'] == status]
+            filtered = [e for e in filtered if e["status"] == status]
 
         if date_from:
             from_dt = datetime.fromisoformat(date_from)
-            filtered = [e for e in filtered if datetime.fromisoformat(e['timestamp']) >= from_dt]
+            filtered = [
+                e for e in filtered if datetime.fromisoformat(e["timestamp"]) >= from_dt
+            ]
 
         if date_to:
             to_dt = datetime.fromisoformat(date_to)
-            filtered = [e for e in filtered if datetime.fromisoformat(e['timestamp']) <= to_dt]
+            filtered = [
+                e for e in filtered if datetime.fromisoformat(e["timestamp"]) <= to_dt
+            ]
 
         return filtered[::-1]  # Return in reverse chronological order
 
@@ -146,7 +160,7 @@ class ComputationHistory:
             dict or None: Entry data if found
         """
         for entry in self.history:
-            if entry['id'] == entry_id:
+            if entry["id"] == entry_id:
                 return entry
         return None
 
@@ -163,32 +177,38 @@ class ComputationHistory:
             dict: History statistics
         """
         if not self.history:
-            return {'total_computations': 0, 'problems': {}, 'avg_time': 0}
+            return {"total_computations": 0, "problems": {}, "avg_time": 0}
 
         problems = {}
         total_time = 0
         completed_count = 0
 
         for entry in self.history:
-            problem = entry['problem']
+            problem = entry["problem"]
             problems[problem] = problems.get(problem, 0) + 1
 
-            if entry['status'] == 'completed':
-                total_time += entry['computation_time']
+            if entry["status"] == "completed":
+                total_time += entry["computation_time"]
                 completed_count += 1
 
         return {
-            'total_computations': len(self.history),
-            'completed_computations': completed_count,
-            'problems': problems,
-            'avg_computation_time': total_time / completed_count if completed_count > 0 else 0,
-            'date_range': {
-                'oldest': min(e['timestamp'] for e in self.history) if self.history else None,
-                'newest': max(e['timestamp'] for e in self.history) if self.history else None
-            }
+            "total_computations": len(self.history),
+            "completed_computations": completed_count,
+            "problems": problems,
+            "avg_computation_time": (
+                total_time / completed_count if completed_count > 0 else 0
+            ),
+            "date_range": {
+                "oldest": (
+                    min(e["timestamp"] for e in self.history) if self.history else None
+                ),
+                "newest": (
+                    max(e["timestamp"] for e in self.history) if self.history else None
+                ),
+            },
         }
 
-    def export_history(self, output_file: str, format: str = 'json'):
+    def export_history(self, output_file: str, format: str = "json"):
         """
         Export computation history to file.
 
@@ -197,23 +217,35 @@ class ComputationHistory:
             format (str): Export format (json or csv)
         """
         try:
-            if format.lower() == 'json':
-                with open(output_file, 'w') as f:
-                    json.dump({
-                        'history': self.history,
-                        'statistics': self.get_statistics(),
-                        'exported_at': datetime.now().isoformat()
-                    }, f, indent=2, default=str)
+            if format.lower() == "json":
+                with open(output_file, "w") as f:
+                    json.dump(
+                        {
+                            "history": self.history,
+                            "statistics": self.get_statistics(),
+                            "exported_at": datetime.now().isoformat(),
+                        },
+                        f,
+                        indent=2,
+                        default=str,
+                    )
 
-            elif format.lower() == 'csv':
+            elif format.lower() == "csv":
                 import csv
-                with open(output_file, 'w', newline='') as f:
+
+                with open(output_file, "w", newline="") as f:
                     if self.history:
-                        fieldnames = ['id', 'timestamp', 'problem', 'status', 'computation_time']
+                        fieldnames = [
+                            "id",
+                            "timestamp",
+                            "problem",
+                            "status",
+                            "computation_time",
+                        ]
                         # Add parameter keys
                         param_keys = set()
                         for entry in self.history:
-                            param_keys.update(entry['parameters'].keys())
+                            param_keys.update(entry["parameters"].keys())
                         fieldnames.extend(sorted(param_keys))
 
                         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -221,13 +253,13 @@ class ComputationHistory:
 
                         for entry in self.history:
                             row = {
-                                'id': entry['id'],
-                                'timestamp': entry['timestamp'],
-                                'problem': entry['problem'],
-                                'status': entry['status'],
-                                'computation_time': entry['computation_time']
+                                "id": entry["id"],
+                                "timestamp": entry["timestamp"],
+                                "problem": entry["problem"],
+                                "status": entry["status"],
+                                "computation_time": entry["computation_time"],
                             }
-                            row.update(entry['parameters'])
+                            row.update(entry["parameters"])
                             writer.writerow(row)
 
             print(f"History exported to: {output_file}")
@@ -251,8 +283,13 @@ class ComputationRecovery:
         self.recovery_dir = Path(recovery_dir)
         self.recovery_dir.mkdir(exist_ok=True)
 
-    def save_computation_state(self, computation_id: str, problem_name: str,
-                              parameters: Dict[str, Any], current_state: Dict[str, Any]):
+    def save_computation_state(
+        self,
+        computation_id: str,
+        problem_name: str,
+        parameters: Dict[str, Any],
+        current_state: Dict[str, Any],
+    ):
         """
         Save the current state of a computation for recovery.
 
@@ -263,17 +300,17 @@ class ComputationRecovery:
             current_state (dict): Current computation state
         """
         recovery_data = {
-            'computation_id': computation_id,
-            'problem': problem_name,
-            'parameters': parameters,
-            'current_state': current_state,
-            'timestamp': datetime.now().isoformat(),
-            'version': '1.0.0'
+            "computation_id": computation_id,
+            "problem": problem_name,
+            "parameters": parameters,
+            "current_state": current_state,
+            "timestamp": datetime.now().isoformat(),
+            "version": __version__,
         }
 
         recovery_file = self.recovery_dir / f"{computation_id}_recovery.json"
         try:
-            with open(recovery_file, 'w') as f:
+            with open(recovery_file, "w") as f:
                 json.dump(recovery_data, f, indent=2, default=str)
         except Exception as e:
             print(f"Error saving recovery state: {e}")
@@ -293,7 +330,7 @@ class ComputationRecovery:
             return None
 
         try:
-            with open(recovery_file, 'r') as f:
+            with open(recovery_file, "r") as f:
                 return json.load(f)
         except Exception as e:
             print(f"Error loading recovery state: {e}")
@@ -309,20 +346,22 @@ class ComputationRecovery:
         recoverable = []
         for recovery_file in self.recovery_dir.glob("*_recovery.json"):
             try:
-                with open(recovery_file, 'r') as f:
+                with open(recovery_file, "r") as f:
                     data = json.load(f)
-                    recoverable.append({
-                        'computation_id': data['computation_id'],
-                        'problem': data['problem'],
-                        'timestamp': data['timestamp'],
-                        'file': str(recovery_file)
-                    })
+                    recoverable.append(
+                        {
+                            "computation_id": data["computation_id"],
+                            "problem": data["problem"],
+                            "timestamp": data["timestamp"],
+                            "file": str(recovery_file),
+                        }
+                    )
             except Exception as e:
                 print(f"Error reading recovery file {recovery_file}: {e}")
                 continue
 
         # Sort by timestamp (newest first)
-        recoverable.sort(key=lambda x: x['timestamp'], reverse=True)
+        recoverable.sort(key=lambda x: x["timestamp"], reverse=True)
         return recoverable
 
     def delete_recovery_state(self, computation_id: str):
@@ -363,6 +402,7 @@ class ComputationRecovery:
 # Global computation recovery instance
 _computation_recovery = None
 
+
 def get_computation_recovery():
     """Get the global computation recovery instance."""
     global _computation_recovery
@@ -370,16 +410,25 @@ def get_computation_recovery():
         _computation_recovery = ComputationRecovery()
     return _computation_recovery
 
-def save_computation_state(computation_id: str, problem_name: str,
-                          parameters: Dict[str, Any], current_state: Dict[str, Any]):
+
+def save_computation_state(
+    computation_id: str,
+    problem_name: str,
+    parameters: Dict[str, Any],
+    current_state: Dict[str, Any],
+):
     """Convenience function to save computation state."""
     recovery = get_computation_recovery()
-    recovery.save_computation_state(computation_id, problem_name, parameters, current_state)
+    recovery.save_computation_state(
+        computation_id, problem_name, parameters, current_state
+    )
+
 
 def load_computation_state(computation_id: str) -> Optional[Dict[str, Any]]:
     """Convenience function to load computation state."""
     recovery = get_computation_recovery()
     return recovery.load_computation_state(computation_id)
+
 
 def list_recoverable_computations() -> List[Dict[str, Any]]:
     """Convenience function to list recoverable computations."""
@@ -390,6 +439,7 @@ def list_recoverable_computations() -> List[Dict[str, Any]]:
 # Global computation history instance
 _computation_history = None
 
+
 def get_computation_history():
     """Get the global computation history instance."""
     global _computation_history
@@ -397,12 +447,18 @@ def get_computation_history():
         _computation_history = ComputationHistory()
     return _computation_history
 
-def add_computation_entry(problem_name: str, parameters: Dict[str, Any],
-                         results: Dict[str, Any], computation_time: float,
-                         status: str = "completed"):
+
+def add_computation_entry(
+    problem_name: str,
+    parameters: Dict[str, Any],
+    results: Dict[str, Any],
+    computation_time: float,
+    status: str = "completed",
+):
     """Convenience function to add a computation entry."""
     history = get_computation_history()
     history.add_entry(problem_name, parameters, results, computation_time, status)
+
 
 def get_recent_computations(limit: int = 10) -> List[Dict[str, Any]]:
     """Convenience function to get recent computations."""
@@ -420,7 +476,7 @@ if __name__ == "__main__":
         parameters={"height": 1000000, "zeros": 10, "precision": 30},
         results={"verified_zeros": 8, "computation_time": 2.5},
         computation_time=2.5,
-        status="completed"
+        status="completed",
     )
 
     history.add_entry(
@@ -428,7 +484,7 @@ if __name__ == "__main__":
         parameters={"k": 3, "max_n": 100},
         results={"g_3": 9, "computation_time": 1.2},
         computation_time=1.2,
-        status="completed"
+        status="completed",
     )
 
     # Get recent entries

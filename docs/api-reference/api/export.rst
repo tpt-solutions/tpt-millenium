@@ -18,10 +18,7 @@ ResultExporter
 
 **Key Methods:**
 
-.. autofunction:: utils.result_exporter.ResultExporter.export_to_json
-.. autofunction:: utils.result_exporter.ResultExporter.export_to_csv
-.. autofunction:: utils.result_exporter.ResultExporter.export_to_latex
-.. autofunction:: utils.result_exporter.ResultExporter.export_to_pdf
+.. autofunction:: utils.result_exporter.ResultExporter.export_results
 
 **Usage Examples:**
 
@@ -41,22 +38,11 @@ Academic Publishing
        'precision': 100,
        'verification_range': 'First 10 zeros',
        'computation_time': '2.5 hours',
-       'method': 'Odlyzko-Schönhage algorithm'
+       'method': 'Direct mpmath.zeta evaluation'
    }
 
-   # Generate LaTeX for journal submission
-   exporter.export_to_latex(
-       riemann_results,
-       'riemann_zeros_verification.tex',
-       template='academic_paper'
-   )
-
-   # Create PDF with embedded plots
-   exporter.export_to_pdf(
-       riemann_results,
-       'riemann_zeros_verification.pdf',
-       include_plots=True
-   )
+   # Writes JSON, CSV, PDF and LaTeX files to exports/
+   exporter.export_results(riemann_results, 'Riemann Hypothesis')
 
 Data Interchange
 ~~~~~~~~~~~~~~~~
@@ -160,7 +146,7 @@ CSV Export
 
    Parameter,Value
    Precision,100
-   Algorithm,Odlyzko-Schönhage
+   Algorithm,Direct mpmath.zeta evaluation
    Start Height,1000000
    Number of Zeros,10
    Computation Time (s),7200.5
@@ -212,7 +198,7 @@ LaTeX Export
 
    \section{Methodology}
 
-   The verification was performed using the Odlyzko-Schönhage algorithm
+   The verification was performed by direct evaluation of the zeta function with mpmath.zeta
    with the following parameters:
 
    \begin{itemize}
@@ -680,7 +666,7 @@ Export Performance
 
        # Track export times
        with monitor.track_export_time():
-           exporter.export_to_pdf(large_results, 'output.pdf')
+           exporter.export_results(large_results, 'Large Run')
 
        # Get performance statistics
        stats = monitor.get_performance_stats()

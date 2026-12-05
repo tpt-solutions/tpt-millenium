@@ -1,0 +1,33 @@
+Landau's Problems - Number Theory
+=============================================
+Problem 1
+Max value: 100
+Precision: 20
+
+Problem 1: Goldbach's Conjecture
+-----------------------------------
+Every even integer greater than 2 can be expressed
+as the sum of two prime numbers.
+
+This conjecture was proposed in 1742 and remains unproven.
+
+Implementation: Verification for even numbers up to limit
+
+Goldbach Conjecture Verification:
+
+Range tested: 4 to 100
+Even numbers verified: 49
+Total even numbers tested: 49
+All even numbers verified ✓
+
+Examples of Goldbach partitions:
+10 = 3+7, 5+5
+20 = 3+17, 7+13
+30 = 7+23, 11+19, 13+17
+50 = 3+47, 7+43, 13+37
+100 = 3+97, 11+89, 17+83
+
+Note: Goldbach's conjecture has been verified for all
+even numbers up to about 4 × 10^18, but remains unproven.
+
+Computation completed in 0.00 seconds

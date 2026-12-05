@@ -1,236 +1,154 @@
-#!/usr/bin/env python3
 """
-Template for problem widgets in TPT Millennium.
-Provides a standardized structure for implementing new mathematical problem GUIs.
+Widget template for a new TPT Millennium problem.
+
+This module does not depend on any base class. It provides a parameter form,
+Start / Stop buttons, a progress bar, a status line and a results pane. Copy
+it, rename the classes, add your parameters in ``build_parameters()``, and
+implement ``create_thread()``.
+
+The computation thread lives in ``computation_thread_template.py``.
 """
 
-from problems.base_widget import BaseProblemWidget, BaseComputationThread
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QPushButton,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from problems.computation_thread_template import ProblemComputationThread
 
 
-class ProblemComputationThread(BaseComputationThread):
-    """
-    Computation thread for [PROBLEM NAME].
+class ProblemWidget(QWidget):
+    """Template GUI for one problem."""
 
-    This thread handles the actual mathematical computation
-    for the problem, running in a separate thread to keep
-    the GUI responsive.
-    """
+    TITLE = "Problem Template"
+    DESCRIPTION = "Describe what this computation checks and what the results mean."
 
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.computation_thread = None
+        self.results_data = {}
+        self.init_ui()
 
-        # Extract problem-specific parameters
-        self.param1 = kwargs.get('param1', 10)
-        self.param2 = kwargs.get('param2', 20.0)
-        self.param3 = kwargs.get('param3', 'default')
-        # Add more parameters as needed
+    # ----- UI --------------------------------------------------------------
 
-    def solve_problem(self):
-        """
-        Main computation method.
+    def init_ui(self):
+        layout = QVBoxLayout(self)
 
-        Returns:
-            str: Formatted results string
-        """
-        results = []
-        results.append("[PROBLEM NAME] - Computational Results")
-        results.append("=" * 50)
-        results.append(f"Parameters:")
-        results.append(f"  param1: {self.param1}")
-        results.append(f"  param2: {self.param2}")
-        results.append(f"  param3: {self.param3}")
-        results.append("")
+        title = QLabel(f"<b>{self.TITLE}</b>")
+        title.setTextFormat(Qt.TextFormat.RichText)
+        layout.addWidget(title)
 
-        try:
-            self.status_updated.emit("Starting computation...")
+        description = QLabel(self.DESCRIPTION)
+        description.setWordWrap(True)
+        layout.addWidget(description)
 
-            # Example computation loop
-            total_iterations = 100
+        self.parameter_inputs = self.build_parameters(layout)
 
-            for i in range(total_iterations):
-                if not self.is_running:
-                    break
+        buttons = QHBoxLayout()
+        self.start_button = QPushButton("Start Computation")
+        self.start_button.clicked.connect(self.start_computation)
+        buttons.addWidget(self.start_button)
 
-                # Perform computation step
-                intermediate_result = self.compute_step(i)
+        self.stop_button = QPushButton("Stop")
+        self.stop_button.setEnabled(False)
+        self.stop_button.clicked.connect(self.stop_computation)
+        buttons.addWidget(self.stop_button)
+        layout.addLayout(buttons)
 
-                # Update progress
-                progress = int((i + 1) / total_iterations * 100)
-                self.progress_updated.emit(progress)
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setRange(0, 100)
+        layout.addWidget(self.progress_bar)
 
-                # Update status periodically
-                if i % 20 == 0:
-                    self.status_updated.emit(f"Computing... {i+1}/{total_iterations}")
+        self.status_label = QLabel("Ready")
+        layout.addWidget(self.status_label)
 
-            # Generate final results
-            final_result = self.compute_final_result()
+        self.results_display = QTextEdit()
+        self.results_display.setReadOnly(True)
+        layout.addWidget(self.results_display)
 
-            results.append("Computation Results:")
-            results.append(f"Final result: {final_result}")
-            results.append("")
-            results.append("Analysis:")
-            results.append("- Key finding 1: [description]")
-            results.append("- Key finding 2: [description]")
-            results.append("- Conclusion: [summary]")
+    def build_parameters(self, layout):
+        """Add parameter controls to ``layout`` and return a name-to-widget dict."""
+        inputs = {}
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Timeout (seconds):"))
+        timeout = QSpinBox()
+        timeout.setRange(0, 3600)
+        timeout.setValue(300)
+        timeout.setToolTip("0 disables the timeout")
+        row.addWidget(timeout)
+        row.addStretch()
+        layout.addLayout(row)
+        inputs["timeout"] = timeout
+        return inputs
 
-        except Exception as e:
-            results.append(f"Error during computation: {str(e)}")
+    # ----- Parameters ------------------------------------------------------
 
-        computation_time = time.time() - self.start_time
-        results.append("")
-        results.append(f"Computation completed in {computation_time:.2f} seconds")
+    def get_parameters(self):
+        """Return the current parameter values as a dict."""
+        return {name: widget.value() for name, widget in self.parameter_inputs.items()}
 
-        return "\n".join(results)
+    def set_parameters(self, parameters):
+        """Set controls from a dict. Unknown keys are ignored."""
+        for name, value in parameters.items():
+            widget = self.parameter_inputs.get(name)
+            if widget is not None:
+                try:
+                    widget.setValue(int(value))
+                except (TypeError, ValueError):
+                    continue
 
-    def compute_step(self, step_number):
-        """
-        Perform a single computation step.
+    # ----- Computation -----------------------------------------------------
 
-        Args:
-            step_number (int): Current step number
+    def create_thread(self, **parameters):
+        """Return a configured computation thread. Override in your problem."""
+        timeout = parameters.pop("timeout", 300)
+        return ProblemComputationThread(timeout_seconds=timeout, **parameters)
 
-        Returns:
-            Any: Result of this computation step
-        """
-        # Implement your step-by-step computation here
-        # This method is called repeatedly during the computation
+    def start_computation(self):
+        if self.computation_thread is not None and self.computation_thread.isRunning():
+            self.status_label.setText("Computation already in progress")
+            return
 
-        # Example computation
-        result = self.param1 * step_number + self.param2
+        self.computation_thread = self.create_thread(**self.get_parameters())
+        self.computation_thread.progress_updated.connect(self.progress_bar.setValue)
+        self.computation_thread.status_updated.connect(self.status_label.setText)
+        self.computation_thread.result_ready.connect(self.results_display.setText)
+        self.computation_thread.error_occurred.connect(self.handle_error)
+        self.computation_thread.finished_signal.connect(self.computation_finished)
 
-        # Simulate computation time
-        import time
-        time.sleep(0.01)
+        self.start_button.setEnabled(False)
+        self.stop_button.setEnabled(True)
+        self.progress_bar.setValue(0)
+        self.results_display.clear()
+        self.computation_thread.start()
 
-        return result
+    def stop_computation(self):
+        if self.computation_thread is not None and self.computation_thread.isRunning():
+            self.computation_thread.stop()
+            self.computation_thread.wait()
+        self.start_button.setEnabled(True)
+        self.stop_button.setEnabled(False)
+        self.status_label.setText("Stopped")
 
-    def compute_final_result(self):
-        """
-        Compute the final result from all steps.
+    def computation_finished(self):
+        self.start_button.setEnabled(True)
+        self.stop_button.setEnabled(False)
+        self.results_data = {
+            "problem": self.TITLE,
+            "parameters": self.get_parameters(),
+            "results_text": self.results_display.toPlainText(),
+        }
 
-        Returns:
-            Any: Final computation result
-        """
-        # Implement final result computation here
-        # This could aggregate results from all steps
+    def handle_error(self, summary):
+        self.status_label.setText(summary)
 
-        # Example final computation
-        final_result = self.param1 ** 2 + self.param2
-
-        return final_result
-
-
-class ProblemWidget(BaseProblemWidget):
-    """
-    Widget for [PROBLEM NAME] computations.
-
-    This widget provides the user interface for configuring
-    and running computations for [PROBLEM NAME].
-    """
-
-    def __init__(self):
-        problem_name = "[PROBLEM NAME]"
-        problem_description = """
-        [Brief description of the mathematical problem]
-
-        This problem involves [explain what the problem is about].
-        The computation will [describe what the algorithm does].
-
-        Key parameters:
-        - param1: [description of parameter 1]
-        - param2: [description of parameter 2]
-        - param3: [description of parameter 3]
-        """
-
-        super().__init__(problem_name, problem_description)
-
-    def setup_parameters(self):
-        """Set up the parameter controls for this problem."""
-        # Add problem-specific parameter controls
-
-        # Integer parameter
-        self.add_parameter_spinbox(
-            "param1",
-            "Parameter 1",
-            10,  # default value
-            1,   # min value
-            100, # max value
-            "Description of what parameter 1 controls"
-        )
-
-        # Float parameter
-        self.add_parameter_doublespinbox(
-            "param2",
-            "Parameter 2",
-            20.5,  # default value
-            0.0,   # min value
-            100.0, # max value
-            2,     # decimal places
-            "Description of what parameter 2 controls"
-        )
-
-        # String parameter (dropdown)
-        self.add_parameter_combobox(
-            "param3",
-            "Parameter 3",
-            ["option1", "option2", "option3"],  # options
-            0,  # default index
-            "Description of what parameter 3 controls"
-        )
-
-        # Boolean parameter
-        self.add_parameter_checkbox(
-            "param4",
-            "Enable advanced mode",
-            False,  # default checked state
-            "Description of what the checkbox controls"
-        )
-
-        # Text parameter
-        self.add_parameter_lineedit(
-            "param5",
-            "Parameter 5",
-            "default text",  # default value
-            "Description of what parameter 5 controls"
-        )
-
-    def create_computation_thread(self, **kwargs):
-        """Create and return the computation thread."""
-        return ProblemComputationThread(**kwargs)
-
-    def validate_parameters(self, params):
-        """Validate the input parameters."""
-        # Call parent validation first
-        if not super().validate_parameters(params):
-            return False
-
-        # Add problem-specific validation
-        if params.get('param1', 0) <= 0:
-            self.status_label.setText("Parameter 1 must be positive")
-            return False
-
-        if params.get('param2', 0) < 0:
-            self.status_label.setText("Parameter 2 cannot be negative")
-            return False
-
-        if not params.get('param5', '').strip():
-            self.status_label.setText("Parameter 5 cannot be empty")
-            return False
-
-        return True
-
-
-# Example usage for testing
-if __name__ == "__main__":
-    # This section allows testing the widget independently
-    import sys
-    from PyQt6.QtWidgets import QApplication
-
-    app = QApplication(sys.argv)
-
-    # Create and show the widget
-    widget = ProblemWidget()
-    widget.show()
-
-    # Start the application
-    sys.exit(app.exec())
+    def get_results(self):
+        """Return the last results dict, or None if nothing has run yet."""
+        return self.results_data or None

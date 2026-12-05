@@ -5,16 +5,29 @@ Limit cycle bounds for polynomial vector fields.
 """
 
 import math
-import numpy as np
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QSpinBox, QDoubleSpinBox, QTextEdit, QProgressBar, QGroupBox,
-    QCheckBox, QComboBox, QSlider
-)
-from PyQt6.QtCore import QThread, pyqtSignal
 import time
+
+import numpy as np
 import sympy as sp
-from sympy import symbols, Matrix, I, pi, exp, sqrt, diff, Poly, Rational
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QSlider,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+from sympy import I, Matrix, Poly, Rational, diff, exp, pi, sqrt, symbols
+
+from utils.thread_guard import guard_run
 
 
 class Hilbert16thComputationThread(QThread):
@@ -34,6 +47,7 @@ class Hilbert16thComputationThread(QThread):
         self.is_running = True
         self.start_time = None
 
+    @guard_run
     def run(self):
         """Run the Hilbert's 16th Problem computations."""
         self.start_time = time.time()
@@ -62,7 +76,9 @@ class Hilbert16thComputationThread(QThread):
 
             # Generate results
             self.status_updated.emit("Generating computational results...")
-            computation_results = self.generate_results(vector_field, trajectories, limit_cycles, cycle_analysis)
+            computation_results = self.generate_results(
+                vector_field, trajectories, limit_cycles, cycle_analysis
+            )
 
             results.extend(computation_results)
 
@@ -80,7 +96,7 @@ class Hilbert16thComputationThread(QThread):
 
     def generate_polynomial_vector_field(self):
         """Generate a polynomial vector field of given degree."""
-        x, y = symbols('x y')
+        x, y = symbols("x y")
 
         # Generate random polynomial coefficients
         # P(x,y) dx/dt = P(x,y), dy/dt = Q(x,y) where P,Q are polynomials
@@ -121,18 +137,18 @@ class Hilbert16thComputationThread(QThread):
             Q = -y  # Simple linear term
 
         return {
-            'P': P,
-            'Q': Q,
-            'p_coeffs': p_coeffs,
-            'q_coeffs': q_coeffs,
-            'variables': (x, y)
+            "P": P,
+            "Q": Q,
+            "p_coeffs": p_coeffs,
+            "q_coeffs": q_coeffs,
+            "variables": (x, y),
         }
 
     def compute_trajectories(self, vector_field):
         """Compute trajectories of the vector field."""
-        P = vector_field['P']
-        Q = vector_field['Q']
-        x, y = vector_field['variables']
+        P = vector_field["P"]
+        Q = vector_field["Q"]
+        x, y = vector_field["variables"]
 
         trajectories = []
         limit_cycles = []
@@ -144,7 +160,9 @@ class Hilbert16thComputationThread(QThread):
             if not self.is_running:
                 break
 
-            self.status_updated.emit(f"Computing trajectory {traj_idx + 1}/{self.num_trajectories}")
+            self.status_updated.emit(
+                f"Computing trajectory {traj_idx + 1}/{self.num_trajectories}"
+            )
 
             # Random initial condition (avoid origin)
             x0 = np.random.uniform(-2, 2)
@@ -156,21 +174,18 @@ class Hilbert16thComputationThread(QThread):
             # Compute trajectory using numerical integration
             trajectory = self.integrate_trajectory(P, Q, x0, y0, x, y)
 
-            trajectories.append({
-                'index': traj_idx,
-                'initial_condition': (x0, y0),
-                'points': trajectory
-            })
+            trajectories.append(
+                {"index": traj_idx, "initial_condition": (x0, y0), "points": trajectory}
+            )
 
             # Check for limit cycle
             cycle = self.detect_limit_cycle(trajectory)
             if cycle:
-                limit_cycles.append({
-                    'trajectory_index': traj_idx,
-                    'cycle': cycle
-                })
+                limit_cycles.append({"trajectory_index": traj_idx, "cycle": cycle})
 
-            progress = 30 + int((traj_idx + 1) / self.num_trajectories * 60)  # 30-90% for trajectories
+            progress = 30 + int(
+                (traj_idx + 1) / self.num_trajectories * 60
+            )  # 30-90% for trajectories
             self.progress_updated.emit(progress)
 
         return trajectories, limit_cycles
@@ -201,18 +216,30 @@ class Hilbert16thComputationThread(QThread):
             k1x = self.step_size * P_val
             k1y = self.step_size * Q_val
 
-            k2x = self.step_size * float(P.subs([(x, current_x + k1x/2), (y, current_y + k1y/2)]))
-            k2y = self.step_size * float(Q.subs([(x, current_x + k1x/2), (y, current_y + k1y/2)]))
+            k2x = self.step_size * float(
+                P.subs([(x, current_x + k1x / 2), (y, current_y + k1y / 2)])
+            )
+            k2y = self.step_size * float(
+                Q.subs([(x, current_x + k1x / 2), (y, current_y + k1y / 2)])
+            )
 
-            k3x = self.step_size * float(P.subs([(x, current_x + k2x/2), (y, current_y + k2y/2)]))
-            k3y = self.step_size * float(Q.subs([(x, current_x + k2x/2), (y, current_y + k2y/2)]))
+            k3x = self.step_size * float(
+                P.subs([(x, current_x + k2x / 2), (y, current_y + k2y / 2)])
+            )
+            k3y = self.step_size * float(
+                Q.subs([(x, current_x + k2x / 2), (y, current_y + k2y / 2)])
+            )
 
-            k4x = self.step_size * float(P.subs([(x, current_x + k3x), (y, current_y + k3y)]))
-            k4y = self.step_size * float(Q.subs([(x, current_x + k3x), (y, current_y + k3y)]))
+            k4x = self.step_size * float(
+                P.subs([(x, current_x + k3x), (y, current_y + k3y)])
+            )
+            k4y = self.step_size * float(
+                Q.subs([(x, current_x + k3x), (y, current_y + k3y)])
+            )
 
             # Update position
-            current_x += (k1x + 2*k2x + 2*k3x + k4x) / 6
-            current_y += (k1y + 2*k2y + 2*k3y + k4y) / 6
+            current_x += (k1x + 2 * k2x + 2 * k3x + k4x) / 6
+            current_y += (k1y + 2 * k2y + 2 * k3y + k4y) / 6
 
             # Check bounds
             if abs(current_x) > 10 or abs(current_y) > 10:
@@ -241,10 +268,10 @@ class Hilbert16thComputationThread(QThread):
             avg_radius = np.mean(radii)
 
             return {
-                'center': center,
-                'radius': avg_radius,
-                'period_estimate': len(trajectory) * self.step_size,
-                'points': trajectory
+                "center": center,
+                "radius": avg_radius,
+                "period_estimate": len(trajectory) * self.step_size,
+                "points": trajectory,
             }
 
         return None
@@ -259,17 +286,22 @@ class Hilbert16thComputationThread(QThread):
         analysis.append(f"Limit cycles detected: {len(limit_cycles)}")
 
         if limit_cycles:
-            radii = [cycle['cycle']['radius'] for cycle in limit_cycles]
+            radii = [cycle["cycle"]["radius"] for cycle in limit_cycles]
             analysis.append(f"Cycle radii range: {min(radii):.3f} - {max(radii):.3f}")
 
-            periods = [cycle['cycle']['period_estimate'] for cycle in limit_cycles]
-            analysis.append(f"Cycle periods range: {min(periods):.3f} - {max(periods):.3f}")
+            periods = [cycle["cycle"]["period_estimate"] for cycle in limit_cycles]
+            analysis.append(
+                f"Cycle periods range: {min(periods):.3f} - {max(periods):.3f}"
+            )
 
             # Check for nested cycles
-            sorted_cycles = sorted(limit_cycles, key=lambda c: c['cycle']['radius'])
+            sorted_cycles = sorted(limit_cycles, key=lambda c: c["cycle"]["radius"])
             nested_count = 0
             for i in range(1, len(sorted_cycles)):
-                if sorted_cycles[i]['cycle']['radius'] > sorted_cycles[i-1]['cycle']['radius'] * 1.2:
+                if (
+                    sorted_cycles[i]["cycle"]["radius"]
+                    > sorted_cycles[i - 1]["cycle"]["radius"] * 1.2
+                ):
                     nested_count += 1
 
             analysis.append(f"Potentially nested cycles: {nested_count}")
@@ -285,12 +317,16 @@ class Hilbert16thComputationThread(QThread):
         if self.polynomial_degree <= 2:
             known_bounds = {
                 1: 0,  # Linear systems have no limit cycles
-                2: 4   # Quadratic systems: at most 4 limit cycles (known)
+                2: 4,  # Quadratic systems: at most 4 limit cycles (known)
             }
             max_known = known_bounds.get(self.polynomial_degree, "unknown")
-            analysis.append(f"For degree {self.polynomial_degree}: at most {max_known} limit cycles")
+            analysis.append(
+                f"For degree {self.polynomial_degree}: at most {max_known} limit cycles"
+            )
         else:
-            analysis.append(f"For degree {self.polynomial_degree}: bound is unknown (open problem)")
+            analysis.append(
+                f"For degree {self.polynomial_degree}: bound is unknown (open problem)"
+            )
 
         return analysis
 
@@ -320,12 +356,16 @@ class Hilbert16thComputationThread(QThread):
 
         if limit_cycles:
             for i, cycle_data in enumerate(limit_cycles):
-                cycle = cycle_data['cycle']
+                cycle = cycle_data["cycle"]
                 results.append(f"Cycle {i + 1}:")
-                results.append(f"  Center: ({cycle['center'][0]:.3f}, {cycle['center'][1]:.3f})")
+                results.append(
+                    f"  Center: ({cycle['center'][0]:.3f}, {cycle['center'][1]:.3f})"
+                )
                 results.append(f"  Radius: {cycle['radius']:.3f}")
                 results.append(f"  Period: {cycle['period_estimate']:.3f}")
-                results.append(f"  From trajectory: {cycle_data['trajectory_index'] + 1}")
+                results.append(
+                    f"  From trajectory: {cycle_data['trajectory_index'] + 1}"
+                )
                 results.append("")
         else:
             results.append("No limit cycles detected in the computed trajectories.")
@@ -397,7 +437,9 @@ class Hilbert16thWidget(QWidget):
         self.degree_input = QSpinBox()
         self.degree_input.setRange(1, 5)
         self.degree_input.setValue(2)
-        self.degree_input.setToolTip("Polynomial degree (1-5, higher values are slower)")
+        self.degree_input.setToolTip(
+            "Polynomial degree (1-5, higher values are slower)"
+        )
         degree_layout.addWidget(self.degree_input)
         params_layout.addLayout(degree_layout)
 
@@ -484,7 +526,11 @@ class Hilbert16thWidget(QWidget):
                 raise ValueError("Step size too large (max: 0.1)")
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -515,13 +561,13 @@ class Hilbert16thWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': "Hilbert's 16th Problem",
-            'polynomial_degree': self.degree_input.value(),
-            'num_trajectories': self.trajectories_input.value(),
-            'time_steps': self.time_steps_input.value(),
-            'step_size': self.step_size_input.value(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": "Hilbert's 16th Problem",
+            "polynomial_degree": self.degree_input.value(),
+            "num_trajectories": self.trajectories_input.value(),
+            "time_steps": self.time_steps_input.value(),
+            "step_size": self.step_size_input.value(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):
@@ -531,19 +577,19 @@ class Hilbert16thWidget(QWidget):
     def get_parameters(self):
         """Get current parameter values."""
         return {
-            'polynomial_degree': self.degree_input.value(),
-            'num_trajectories': self.trajectories_input.value(),
-            'time_steps': self.time_steps_input.value(),
-            'step_size': self.step_size_input.value()
+            "polynomial_degree": self.degree_input.value(),
+            "num_trajectories": self.trajectories_input.value(),
+            "time_steps": self.time_steps_input.value(),
+            "step_size": self.step_size_input.value(),
         }
 
     def set_parameters(self, parameters):
         """Set parameter values from saved data."""
-        if 'polynomial_degree' in parameters:
-            self.degree_input.setValue(parameters['polynomial_degree'])
-        if 'num_trajectories' in parameters:
-            self.trajectories_input.setValue(parameters['num_trajectories'])
-        if 'time_steps' in parameters:
-            self.time_steps_input.setValue(parameters['time_steps'])
-        if 'step_size' in parameters:
-            self.step_size_input.setValue(parameters['step_size'])
+        if "polynomial_degree" in parameters:
+            self.degree_input.setValue(parameters["polynomial_degree"])
+        if "num_trajectories" in parameters:
+            self.trajectories_input.setValue(parameters["num_trajectories"])
+        if "time_steps" in parameters:
+            self.time_steps_input.setValue(parameters["time_steps"])
+        if "step_size" in parameters:
+            self.step_size_input.setValue(parameters["step_size"])

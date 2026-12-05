@@ -43,7 +43,7 @@
 
 1. **Download the Source Code**
    ```bash
-   git clone https://github.com/your-repo/tpt-millennium.git
+   git clone https://github.com/tpt-solutions/tpt-millenium.git
    cd tpt-millennium
    ```
 
@@ -383,6 +383,15 @@ Each export includes:
 
 ## Technical Details
 
+### Where Files Are Saved
+
+Results (`exports/`), saved sessions (`sessions/`), logs (`logs/`) and themes (`themes/`) are written to folders relative to the directory you start the application from. If you start it from a read-only folder, such as inside Program Files, saving will fail. Start the application from a folder you own. A per-user data folder is planned before the next release.
+
+### Command-Line and Check Scripts
+
+- `python -m tpt_millennium list|run|sweep|bundle|replay` runs problems without the window. Run `python -m tpt_millennium --help` for the options.
+- `test_app.py` and `gui_test.py` are manual check scripts. They are not part of the automated test suite. Run them with `python test_app.py` or `python gui_test.py`.
+
 ### System Requirements
 - **CPU**: Multi-core processor (4+ cores recommended)
 - **RAM**: 8GB minimum, 16GB+ recommended for large computations
@@ -392,7 +401,7 @@ Each export includes:
 ### Dependencies
 - **PyQt6**: GUI framework
 - **mpmath**: High-precision mathematical computations
-- **NumPy/SciPy**: Numerical computing
+- **NumPy**: Numerical computing
 - **pandas**: Data manipulation
 - **reportlab**: PDF generation
 - **matplotlib**: Plotting (future use)
@@ -400,14 +409,13 @@ Each export includes:
 ### Mathematical Libraries
 - **mpmath**: Arbitrary-precision floating-point arithmetic
 - **SymPy**: Symbolic mathematics (future extensions)
-- **GMPY2**: Fast integer arithmetic
+- **gmpy2** (optional): faster integer arithmetic for mpmath, if installed
 
 ### Computation Details
 
 #### Riemann Hypothesis
-- Uses the Odlyzko-Schönhage algorithm approach
-- Employs Riemann-Siegel formula for zeta function evaluation
-- Implements caching for improved performance
+- Evaluates the zeta function directly with `mpmath.zeta`
+- Caches zeta evaluations within a run
 - Adaptive precision based on requirements
 
 #### BSD Conjecture

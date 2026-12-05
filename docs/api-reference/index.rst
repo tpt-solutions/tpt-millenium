@@ -175,8 +175,8 @@ Installation & Setup
 .. code-block:: bash
 
    # Clone repository
-   git clone https://github.com/your-repo/tpt-millennium.git
-   cd tpt-millennium
+   git clone https://github.com/tpt-solutions/tpt-millenium.git
+   cd tpt-millenium
 
    # Install dependencies
    pip install -r requirements.txt
@@ -258,7 +258,7 @@ Example Research Workflow
    # 4. Export results for publication
    from utils.result_exporter import ResultExporter
    exporter = ResultExporter()
-   exporter.export_to_latex(solver.get_results())
+   exporter.export_results(results_data, "Navier-Stokes Equations")
 
 Citation & References
 --------------------
@@ -271,7 +271,7 @@ If you use TPT Millennium in your research, please cite:
      title={TPT Millennium: Research-Grade Mathematical Computing},
      author={Research Team},
      year={2025},
-     url={https://github.com/your-repo/tpt-millennium}
+     url={https://github.com/tpt-solutions/tpt-millenium}
    }
 
 Key References

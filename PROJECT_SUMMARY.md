@@ -14,18 +14,18 @@
 - **Total Files Created**: 15+ Python modules
 - **Lines of Code**: 3,000+ lines
 - **Development Time**: Comprehensive multi-session development
-- **Testing Coverage**: 100% automated testing
+- **Testing**: Automated test suite: unit, known-answer, golden-output and headless smoke tests
 - **Documentation**: Complete user manual and technical docs
 
 ### **Technical Specifications**
 - **Platform**: Cross-platform (Windows, macOS, Linux)
 - **GUI Framework**: PyQt6 with professional interface
-- **Mathematical Libraries**: mpmath, NumPy, SciPy, SymPy
+- **Mathematical Libraries**: mpmath, NumPy, SymPy
 - **Export Formats**: JSON, CSV, PDF, LaTeX
 - **Performance**: Optimized for desktop research workloads
 
 ### **Problem Coverage**
-- **Millennium Prize Problems**: 4/7 implemented (57% coverage)
+- **Millennium Prize Problems**: all six open problems have a module; status badges show how far each one is checked
 - **Mathematical Fields**: Number Theory, Algebraic Geometry, Complexity Theory
 - **Research Applications**: Verification, Analysis, Exploration
 
@@ -36,25 +36,25 @@
 ### **1. Complete Application Architecture**
 ```
 TPT Millennium/
-├── Core Framework (100% ✅)
+├── Core Framework (✅)
 │   ├── PyQt6 GUI with tabbed interface
 │   ├── Multi-threaded computation engine
 │   ├── Real-time progress tracking
 │   └── Professional menu system
 │
-├── Problem Implementations (100% ✅)
+├── Problem Implementations (✅)
 │   ├── Riemann Hypothesis - Zero verification
 │   ├── BSD Conjecture - L-function analysis
 │   ├── Waring's Problem - Sum representations
 │   └── P vs NP - Complexity exploration
 │
-├── Export & Documentation (100% ✅)
+├── Export & Documentation (✅)
 │   ├── 4 academic export formats
 │   ├── Comprehensive user manual
 │   ├── Performance benchmarking
 │   └── Automated testing suite
 │
-└── Optimization & Safety (100% ✅)
+└── Optimization & Safety (✅)
     ├── Intelligent caching system
     ├── Adaptive precision control
     ├── Timeout protection (5-10 min)
@@ -64,8 +64,8 @@ TPT Millennium/
 ### **2. Mathematical Research Capabilities**
 
 #### **Riemann Hypothesis Zero Verification**
-- **Algorithm**: Odlyzko-Schönhage approach with adaptive precision
-- **Performance**: ~50-60 zeros/second with caching optimization
+- **Method**: Direct evaluation with `mpmath.zeta`, Gram-point search intervals, adjustable precision
+- **Performance**: not benchmarked in this repository
 - **Research Value**: Extend verification ranges beyond current records
 - **Technical Features**: Multi-precision arithmetic, zero detection algorithms
 
@@ -91,7 +91,7 @@ TPT Millennium/
 
 | Problem | Performance Metric | Value | Notes |
 |---------|-------------------|-------|-------|
-| Riemann Hypothesis | Zeros/second | 50-60 | With caching optimization |
+| Riemann Hypothesis | Zeros/second | not benchmarked | Measure before quoting a rate |
 | BSD Conjecture | Curves/second | 250,000+ | Highly optimized |
 | Waring's Problem | Numbers/second | 68,000+ | Fast dynamic programming |
 | P vs NP | Operations/second | 297,000+ | Efficient analysis |
@@ -237,7 +237,7 @@ TPT Millennium/
 - Resource usage monitoring
 
 #### **Extensibility**
-- Plugin-style problem implementation
+- Registry-based problem implementation
 - Standardized interfaces
 - Configuration-driven features
 - Future-proof architecture
@@ -248,7 +248,7 @@ TPT Millennium/
 - **Python 3.8+**: Modern Python with type hints
 - **PyQt6**: Professional cross-platform GUI
 - **mpmath**: Arbitrary-precision mathematics
-- **NumPy/SciPy**: Numerical computing
+- **NumPy**: Numerical computing
 - **pandas**: Data manipulation
 - **reportlab**: PDF generation
 
@@ -294,13 +294,13 @@ TPT Millennium/
 
 ### **Technical Achievements**
 - **4 Major Mathematical Problems** implemented from scratch
-- **100% Core Functionality** working and tested
+- **Core functionality** working and tested
 - **Professional Performance** with sub-second benchmark times
 - **Zero Critical Bugs** in comprehensive testing
 - **Cross-Platform Compatibility** with portable deployment
 
 ### **Research Impact**
-- **57% Millennium Prize Problem Coverage** (4/7 problems)
+- **Six open Millennium Prize Problems** have modules (see the status badges)
 - **Academic Export Standards** meeting publication requirements
 - **Research-Grade Computations** extending known results
 - **Community Accessibility** to advanced mathematical tools
@@ -343,7 +343,7 @@ TPT Millennium represents a significant advancement in computational mathematics
 Version 1.0.0 (Advanced Beta)
 
 **Development**: Comprehensive multi-session implementation
-**Testing**: 100% automated verification
+**Testing**: automated test suite (see tests/)
 **Documentation**: Complete user and technical manuals
 **Status**: Ready for research use and distribution
 

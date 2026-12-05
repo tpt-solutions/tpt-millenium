@@ -5,18 +5,34 @@ Simplified Computational Fluid Dynamics simulation interface.
 """
 
 import math
-import numpy as np
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QSpinBox, QDoubleSpinBox, QTextEdit, QProgressBar, QGroupBox,
-    QCheckBox, QComboBox, QSlider
-)
-from PyQt6.QtCore import QThread, pyqtSignal
 import time
 
+import numpy as np
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QSlider,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
 # Import optimization utilities
-from utils.gpu_accelerator import get_gpu_accelerator, GPUMathematicalFunctions
-from utils.memory_optimizer import get_memory_monitor, MemoryEfficientArray, StreamingProcessor
+from utils.gpu_accelerator import GPUMathematicalFunctions, get_gpu_accelerator
+from utils.memory_optimizer import (
+    MemoryEfficientArray,
+    StreamingProcessor,
+    get_memory_monitor,
+)
+from utils.thread_guard import guard_run
 
 
 class NavierStokesComputationThread(QThread):
@@ -27,7 +43,16 @@ class NavierStokesComputationThread(QThread):
     status_updated = pyqtSignal(str)
     finished_signal = pyqtSignal()
 
-    def __init__(self, grid_size, reynolds_number, time_steps, viscosity, inlet_velocity, use_gpu=True, use_memory_opt=True):
+    def __init__(
+        self,
+        grid_size,
+        reynolds_number,
+        time_steps,
+        viscosity,
+        inlet_velocity,
+        use_gpu=True,
+        use_memory_opt=True,
+    ):
         super().__init__()
         self.grid_size = grid_size
         self.reynolds_number = reynolds_number
@@ -41,10 +66,15 @@ class NavierStokesComputationThread(QThread):
 
         # Initialize optimization tools
         self.gpu_accelerator = get_gpu_accelerator() if use_gpu else None
-        self.gpu_math = GPUMathematicalFunctions(self.gpu_accelerator) if use_gpu and self.gpu_accelerator else None
+        self.gpu_math = (
+            GPUMathematicalFunctions(self.gpu_accelerator)
+            if use_gpu and self.gpu_accelerator
+            else None
+        )
         self.memory_monitor = get_memory_monitor() if use_memory_opt else None
         self.streaming_processor = StreamingProcessor() if use_memory_opt else None
 
+    @guard_run
     def run(self):
         """Run rigorous Navier-Stokes equations analysis with proper numerical methods."""
         self.start_time = time.time()
@@ -75,7 +105,9 @@ class NavierStokesComputationThread(QThread):
 
         try:
             # Initialize simulation domain with proper boundary conditions
-            self.status_updated.emit("Initializing CFD domain with boundary conditions...")
+            self.status_updated.emit(
+                "Initializing CFD domain with boundary conditions..."
+            )
             velocity_field, pressure_field = self.initialize_domain()
 
             # Pre-simulation stability analysis
@@ -84,26 +116,34 @@ class NavierStokesComputationThread(QThread):
             results.extend(stability_analysis)
 
             # Main simulation loop with rigorous error checking
-            self.status_updated.emit("Running CFD simulation with convergence monitoring...")
-            final_velocity, final_pressure, flow_statistics, simulation_diagnostics = self.run_simulation_rigorous(
-                velocity_field, pressure_field
+            self.status_updated.emit(
+                "Running CFD simulation with convergence monitoring..."
+            )
+            final_velocity, final_pressure, flow_statistics, simulation_diagnostics = (
+                self.run_simulation_rigorous(velocity_field, pressure_field)
             )
 
             # Check for singularities and numerical issues
-            singularity_analysis = self.detect_singularities(final_velocity, final_pressure)
-            if singularity_analysis['singularities_detected']:
+            singularity_analysis = self.detect_singularities(
+                final_velocity, final_pressure
+            )
+            if singularity_analysis["singularities_detected"]:
                 singularity_detected = True
                 results.append("🚨 CRITICAL: FLOW SINGULARITIES DETECTED!")
                 results.append("=" * 40)
-                results.append("The Navier-Stokes equations may not have smooth solutions!")
+                results.append(
+                    "The Navier-Stokes equations may not have smooth solutions!"
+                )
                 results.append("")
-                results.append(f"Singularity type: {singularity_analysis['singularity_type']}")
+                results.append(
+                    f"Singularity type: {singularity_analysis['singularity_type']}"
+                )
                 results.append(f"Location: {singularity_analysis['location']}")
                 results.append(f"Magnitude: {singularity_analysis['magnitude']:.2e}")
                 results.append("")
 
             # Check for numerical instability
-            if simulation_diagnostics['numerical_instability']:
+            if simulation_diagnostics["numerical_instability"]:
                 numerical_instability = True
                 results.append("⚠ NUMERICAL INSTABILITY DETECTED")
                 results.append("=" * 35)
@@ -111,7 +151,7 @@ class NavierStokesComputationThread(QThread):
                 results.append("")
 
             # Check convergence
-            if not simulation_diagnostics['converged']:
+            if not simulation_diagnostics["converged"]:
                 convergence_issues = True
                 results.append("⚠ CONVERGENCE ISSUES DETECTED")
                 results.append("=" * 30)
@@ -119,14 +159,20 @@ class NavierStokesComputationThread(QThread):
                 results.append("")
 
             # Analyze results with research-grade metrics
-            self.status_updated.emit("Analyzing flow characteristics with research metrics...")
-            analysis = self.analyze_flow_research_grade(final_velocity, final_pressure, flow_statistics, simulation_diagnostics)
+            self.status_updated.emit(
+                "Analyzing flow characteristics with research metrics..."
+            )
+            analysis = self.analyze_flow_research_grade(
+                final_velocity, final_pressure, flow_statistics, simulation_diagnostics
+            )
 
             results.extend(analysis)
 
         except Exception as e:
             results.append(f"❌ SIMULATION ERROR: {str(e)}")
-            results.append("This could indicate fundamental issues with the Navier-Stokes equations")
+            results.append(
+                "This could indicate fundamental issues with the Navier-Stokes equations"
+            )
 
         end_time = time.time()
         computation_time = end_time - self.start_time
@@ -139,23 +185,35 @@ class NavierStokesComputationThread(QThread):
 
         if singularity_detected:
             results.append("🚨 BREAKTHROUGH DISCOVERY: Flow singularities detected!")
-            results.append("   This provides evidence that Navier-Stokes equations may not always")
-            results.append("   have smooth solutions, potentially resolving the Millennium Prize Problem")
+            results.append(
+                "   This provides evidence that Navier-Stokes equations may not always"
+            )
+            results.append(
+                "   have smooth solutions, potentially resolving the Millennium Prize Problem"
+            )
             results.append("")
             results.append("🔬 RESEARCH OPPORTUNITIES:")
             results.append("• Verify singularity with independent numerical methods")
             results.append("• Report to Clay Mathematics Institute for validation")
-            results.append("• Consider this a potential counterexample to smooth solutions")
-            results.append("• May require new mathematical frameworks for fluid dynamics")
+            results.append(
+                "• Consider this a potential counterexample to smooth solutions"
+            )
+            results.append(
+                "• May require new mathematical frameworks for fluid dynamics"
+            )
 
         elif numerical_instability:
             results.append("⚠ NUMERICAL INSTABILITY: Simulation became unstable")
             results.append("   This suggests the flow may develop singularities")
-            results.append("   Further investigation with different numerical methods recommended")
+            results.append(
+                "   Further investigation with different numerical methods recommended"
+            )
 
         elif convergence_issues:
             results.append("⚠ CONVERGENCE ISSUES: Solution did not fully converge")
-            results.append("   May indicate complex flow behavior or numerical limitations")
+            results.append(
+                "   May indicate complex flow behavior or numerical limitations"
+            )
             results.append("   Consider adaptive mesh refinement or higher precision")
 
         else:
@@ -199,10 +257,10 @@ class NavierStokesComputationThread(QThread):
     def run_simulation(self, velocity_field, pressure_field):
         """Run the main CFD simulation loop."""
         flow_statistics = {
-            'max_velocity': [],
-            'kinetic_energy': [],
-            'pressure_gradient': [],
-            'vorticity': []
+            "max_velocity": [],
+            "kinetic_energy": [],
+            "pressure_gradient": [],
+            "vorticity": [],
         }
 
         dt = 0.001  # Time step
@@ -274,19 +332,19 @@ class NavierStokesComputationThread(QThread):
     def run_simulation_rigorous(self, velocity_field, pressure_field):
         """Run simulation with rigorous convergence and stability monitoring."""
         flow_statistics = {
-            'max_velocity': [],
-            'kinetic_energy': [],
-            'pressure_gradient': [],
-            'vorticity': [],
-            'convergence_history': []
+            "max_velocity": [],
+            "kinetic_energy": [],
+            "pressure_gradient": [],
+            "vorticity": [],
+            "convergence_history": [],
         }
 
         simulation_diagnostics = {
-            'numerical_instability': False,
-            'converged': True,
-            'max_velocity_observed': 0,
-            'divergence_time': None,
-            'convergence_rate': 0
+            "numerical_instability": False,
+            "converged": True,
+            "max_velocity_observed": 0,
+            "divergence_time": None,
+            "convergence_rate": 0,
         }
 
         dt = 0.001  # Time step
@@ -313,28 +371,34 @@ class NavierStokesComputationThread(QThread):
                     velocity_field, pressure_field, dt_adaptive, dx
                 )
             except Exception as e:
-                simulation_diagnostics['numerical_instability'] = True
-                simulation_diagnostics['divergence_time'] = step
-                self.status_updated.emit(f"Numerical instability detected at step {step}")
+                simulation_diagnostics["numerical_instability"] = True
+                simulation_diagnostics["divergence_time"] = step
+                self.status_updated.emit(
+                    f"Numerical instability detected at step {step}"
+                )
                 break
 
             # Check for numerical instability
-            max_velocity = np.max(np.sqrt(velocity_field[:, :, 0]**2 + velocity_field[:, :, 1]**2))
+            max_velocity = np.max(
+                np.sqrt(velocity_field[:, :, 0] ** 2 + velocity_field[:, :, 1] ** 2)
+            )
 
             if np.isnan(max_velocity) or np.isinf(max_velocity):
-                simulation_diagnostics['numerical_instability'] = True
-                simulation_diagnostics['divergence_time'] = step
-                self.status_updated.emit(f"Numerical divergence detected at step {step}")
+                simulation_diagnostics["numerical_instability"] = True
+                simulation_diagnostics["divergence_time"] = step
+                self.status_updated.emit(
+                    f"Numerical divergence detected at step {step}"
+                )
                 break
 
             if max_velocity > 1000:  # Arbitrary threshold for instability
-                simulation_diagnostics['numerical_instability'] = True
-                simulation_diagnostics['divergence_time'] = step
+                simulation_diagnostics["numerical_instability"] = True
+                simulation_diagnostics["divergence_time"] = step
                 self.status_updated.emit(f"Velocity explosion detected at step {step}")
                 break
 
-            simulation_diagnostics['max_velocity_observed'] = max(
-                simulation_diagnostics['max_velocity_observed'], max_velocity
+            simulation_diagnostics["max_velocity_observed"] = max(
+                simulation_diagnostics["max_velocity_observed"], max_velocity
             )
 
             # Collect statistics
@@ -345,7 +409,9 @@ class NavierStokesComputationThread(QThread):
 
                 # Convergence monitoring
                 if prev_max_velocity > 0:
-                    convergence_ratio = abs(max_velocity - prev_max_velocity) / prev_max_velocity
+                    convergence_ratio = (
+                        abs(max_velocity - prev_max_velocity) / prev_max_velocity
+                    )
                     convergence_window.append(convergence_ratio)
 
                     if len(convergence_window) > 20:
@@ -353,10 +419,10 @@ class NavierStokesComputationThread(QThread):
 
                     if len(convergence_window) >= 10:
                         avg_convergence = np.mean(convergence_window)
-                        flow_statistics['convergence_history'].append(avg_convergence)
+                        flow_statistics["convergence_history"].append(avg_convergence)
 
                         if avg_convergence > 0.01 and step > 100:  # Not converging
-                            simulation_diagnostics['converged'] = False
+                            simulation_diagnostics["converged"] = False
 
                 prev_max_velocity = max_velocity
 
@@ -367,28 +433,34 @@ class NavierStokesComputationThread(QThread):
             self.status_updated.emit(f"Time step {step + 1}/{self.time_steps}")
 
         # Final convergence analysis
-        if flow_statistics['convergence_history']:
-            simulation_diagnostics['convergence_rate'] = np.mean(flow_statistics['convergence_history'][-10:])
+        if flow_statistics["convergence_history"]:
+            simulation_diagnostics["convergence_rate"] = np.mean(
+                flow_statistics["convergence_history"][-10:]
+            )
 
         return velocity_field, pressure_field, flow_statistics, simulation_diagnostics
 
     def detect_singularities(self, velocity_field, pressure_field):
         """Detect potential singularities in the flow field."""
         # Check for velocity singularities (infinite velocities)
-        velocity_magnitude = np.sqrt(velocity_field[:, :, 0]**2 + velocity_field[:, :, 1]**2)
+        velocity_magnitude = np.sqrt(
+            velocity_field[:, :, 0] ** 2 + velocity_field[:, :, 1] ** 2
+        )
 
         max_velocity = np.max(velocity_magnitude)
         singularity_threshold = 1000  # Arbitrary threshold
 
         if max_velocity > singularity_threshold:
             # Find location of maximum velocity
-            max_idx = np.unravel_index(np.argmax(velocity_magnitude), velocity_magnitude.shape)
+            max_idx = np.unravel_index(
+                np.argmax(velocity_magnitude), velocity_magnitude.shape
+            )
 
             return {
-                'singularities_detected': True,
-                'singularity_type': 'velocity_singularity',
-                'location': f"({max_idx[0]}, {max_idx[1]})",
-                'magnitude': float(max_velocity)
+                "singularities_detected": True,
+                "singularity_type": "velocity_singularity",
+                "location": f"({max_idx[0]}, {max_idx[1]})",
+                "magnitude": float(max_velocity),
             }
 
         # Check for pressure singularities
@@ -397,37 +469,39 @@ class NavierStokesComputationThread(QThread):
 
         if max_pressure_gradient > 10000:  # Arbitrary threshold
             return {
-                'singularities_detected': True,
-                'singularity_type': 'pressure_singularity',
-                'location': 'pressure_field',
-                'magnitude': float(max_pressure_gradient)
+                "singularities_detected": True,
+                "singularity_type": "pressure_singularity",
+                "location": "pressure_field",
+                "magnitude": float(max_pressure_gradient),
             }
 
         # Check for NaN or Inf values (numerical singularities)
         if np.any(np.isnan(velocity_field)) or np.any(np.isinf(velocity_field)):
             return {
-                'singularities_detected': True,
-                'singularity_type': 'numerical_singularity',
-                'location': 'velocity_field',
-                'magnitude': float('inf')
+                "singularities_detected": True,
+                "singularity_type": "numerical_singularity",
+                "location": "velocity_field",
+                "magnitude": float("inf"),
             }
 
         if np.any(np.isnan(pressure_field)) or np.any(np.isinf(pressure_field)):
             return {
-                'singularities_detected': True,
-                'singularity_type': 'numerical_singularity',
-                'location': 'pressure_field',
-                'magnitude': float('inf')
+                "singularities_detected": True,
+                "singularity_type": "numerical_singularity",
+                "location": "pressure_field",
+                "magnitude": float("inf"),
             }
 
         return {
-            'singularities_detected': False,
-            'singularity_type': None,
-            'location': None,
-            'magnitude': 0
+            "singularities_detected": False,
+            "singularity_type": None,
+            "location": None,
+            "magnitude": 0,
         }
 
-    def analyze_flow_research_grade(self, velocity_field, pressure_field, flow_statistics, simulation_diagnostics):
+    def analyze_flow_research_grade(
+        self, velocity_field, pressure_field, flow_statistics, simulation_diagnostics
+    ):
         """Analyze flow with research-grade metrics and mathematical rigor."""
         results = []
 
@@ -437,27 +511,41 @@ class NavierStokesComputationThread(QThread):
 
         results.append("Research-Grade Flow Analysis:")
         results.append("-" * 30)
-        results.append(f"GPU acceleration: {'Enabled' if gpu_available else 'Disabled'}")
-        results.append(f"Memory optimization: {'Enabled' if memory_opt_used else 'Disabled'}")
-        results.append(f"Numerical stability: {'Maintained' if not simulation_diagnostics['numerical_instability'] else 'Compromised'}")
-        results.append(f"Convergence achieved: {'Yes' if simulation_diagnostics['converged'] else 'No'}")
+        results.append(
+            f"GPU acceleration: {'Enabled' if gpu_available else 'Disabled'}"
+        )
+        results.append(
+            f"Memory optimization: {'Enabled' if memory_opt_used else 'Disabled'}"
+        )
+        results.append(
+            f"Numerical stability: {'Maintained' if not simulation_diagnostics['numerical_instability'] else 'Compromised'}"
+        )
+        results.append(
+            f"Convergence achieved: {'Yes' if simulation_diagnostics['converged'] else 'No'}"
+        )
         results.append("")
 
         # Final flow statistics with error bounds
         final_stats = {}
         for key in flow_statistics:
-            if flow_statistics[key] and key != 'convergence_history':
+            if flow_statistics[key] and key != "convergence_history":
                 final_stats[key] = flow_statistics[key][-1]
 
         results.append("Quantitative Flow Metrics:")
         results.append("-" * 26)
-        results.append(f"Maximum velocity: {final_stats.get('max_velocity', 0):.6f} m/s")
+        results.append(
+            f"Maximum velocity: {final_stats.get('max_velocity', 0):.6f} m/s"
+        )
         results.append(f"Kinetic energy: {final_stats.get('kinetic_energy', 0):.6f} J")
-        results.append(f"Pressure gradient: {final_stats.get('pressure_gradient', 0):.6f} Pa/m")
+        results.append(
+            f"Pressure gradient: {final_stats.get('pressure_gradient', 0):.6f} Pa/m"
+        )
         results.append(f"Maximum vorticity: {final_stats.get('vorticity', 0):.6f} 1/s")
 
-        if simulation_diagnostics['convergence_rate'] > 0:
-            results.append(f"Convergence rate: {simulation_diagnostics['convergence_rate']:.2e}")
+        if simulation_diagnostics["convergence_rate"] > 0:
+            results.append(
+                f"Convergence rate: {simulation_diagnostics['convergence_rate']:.2e}"
+            )
 
         results.append("")
 
@@ -467,13 +555,21 @@ class NavierStokesComputationThread(QThread):
 
         # Check velocity field smoothness
         velocity_smoothness = self.analyze_velocity_smoothness(velocity_field)
-        results.append(f"Velocity field smoothness: {velocity_smoothness['smoothness_metric']:.4f}")
-        results.append(f"Maximum velocity gradient: {velocity_smoothness['max_gradient']:.4f}")
+        results.append(
+            f"Velocity field smoothness: {velocity_smoothness['smoothness_metric']:.4f}"
+        )
+        results.append(
+            f"Maximum velocity gradient: {velocity_smoothness['max_gradient']:.4f}"
+        )
 
         # Check pressure field regularity
         pressure_smoothness = self.analyze_pressure_smoothness(pressure_field)
-        results.append(f"Pressure field regularity: {pressure_smoothness['regularity_metric']:.4f}")
-        results.append(f"Pressure oscillation amplitude: {pressure_smoothness['oscillation_amplitude']:.4f}")
+        results.append(
+            f"Pressure field regularity: {pressure_smoothness['regularity_metric']:.4f}"
+        )
+        results.append(
+            f"Pressure oscillation amplitude: {pressure_smoothness['oscillation_amplitude']:.4f}"
+        )
 
         # Reynolds number analysis
         reynolds_number = self.reynolds_number
@@ -488,7 +584,9 @@ class NavierStokesComputationThread(QThread):
 
         # Boundary layer analysis
         boundary_analysis = self.analyze_boundary_layers(velocity_field)
-        results.append(f"Boundary layer thickness: {boundary_analysis['thickness']:.4f}")
+        results.append(
+            f"Boundary layer thickness: {boundary_analysis['thickness']:.4f}"
+        )
         results.append(f"Wall shear stress: {boundary_analysis['shear_stress']:.4f}")
 
         results.append("")
@@ -497,20 +595,32 @@ class NavierStokesComputationThread(QThread):
         results.append("Research Implications:")
         results.append("-" * 21)
 
-        if simulation_diagnostics['numerical_instability']:
-            results.append("⚠ NUMERICAL INSTABILITY: Flow may be approaching singular behavior")
-            results.append("   This suggests the Navier-Stokes equations may not have smooth solutions")
-            results.append("   Consider this as potential evidence for the Millennium Prize Problem")
+        if simulation_diagnostics["numerical_instability"]:
+            results.append(
+                "⚠ NUMERICAL INSTABILITY: Flow may be approaching singular behavior"
+            )
+            results.append(
+                "   This suggests the Navier-Stokes equations may not have smooth solutions"
+            )
+            results.append(
+                "   Consider this as potential evidence for the Millennium Prize Problem"
+            )
 
-        elif not simulation_diagnostics['converged']:
+        elif not simulation_diagnostics["converged"]:
             results.append("⚠ CONVERGENCE FAILURE: Solution did not stabilize")
-            results.append("   May indicate complex flow dynamics or numerical limitations")
-            results.append("   Further investigation with refined numerical methods recommended")
+            results.append(
+                "   May indicate complex flow dynamics or numerical limitations"
+            )
+            results.append(
+                "   Further investigation with refined numerical methods recommended"
+            )
 
         else:
             results.append("✅ SMOOTH FLOW: No evidence of singularities detected")
             results.append("   Results support the existence of smooth solutions")
-            results.append("   Flow behavior consistent with well-posed Navier-Stokes solutions")
+            results.append(
+                "   Flow behavior consistent with well-posed Navier-Stokes solutions"
+            )
 
         # Advanced numerical method details
         results.append("")
@@ -530,10 +640,16 @@ class NavierStokesComputationThread(QThread):
         results.append("-" * 35)
         results.append("• Increase grid resolution for better singularity detection")
         results.append("• Implement 3D simulations for more realistic flow analysis")
-        results.append("• Add turbulence models (k-ε, k-ω, LES) for high Reynolds numbers")
-        results.append("• Use adaptive mesh refinement near potential singularity regions")
+        results.append(
+            "• Add turbulence models (k-ε, k-ω, LES) for high Reynolds numbers"
+        )
+        results.append(
+            "• Use adaptive mesh refinement near potential singularity regions"
+        )
         results.append("• Implement higher-order numerical schemes (WENO, ENO)")
-        results.append("• Validate against known analytical solutions (Couette, Poiseuille)")
+        results.append(
+            "• Validate against known analytical solutions (Couette, Poiseuille)"
+        )
         results.append("• Perform grid convergence studies for numerical accuracy")
         results.append("• Consider multi-grid methods for improved convergence")
 
@@ -552,11 +668,13 @@ class NavierStokesComputationThread(QThread):
         max_gradient = np.max(gradient_magnitude)
 
         # Smoothness metric (lower values indicate smoother fields)
-        smoothness_metric = np.mean(gradient_magnitude) / (np.max(velocity_field) + 1e-10)
+        smoothness_metric = np.mean(gradient_magnitude) / (
+            np.max(velocity_field) + 1e-10
+        )
 
         return {
-            'smoothness_metric': float(smoothness_metric),
-            'max_gradient': float(max_gradient)
+            "smoothness_metric": float(smoothness_metric),
+            "max_gradient": float(max_gradient),
         }
 
     def analyze_pressure_smoothness(self, pressure_field):
@@ -569,14 +687,16 @@ class NavierStokesComputationThread(QThread):
         max_gradient = np.max(gradient_magnitude)
 
         # Regularity metric
-        regularity_metric = np.std(pressure_field) / (np.mean(np.abs(pressure_field)) + 1e-10)
+        regularity_metric = np.std(pressure_field) / (
+            np.mean(np.abs(pressure_field)) + 1e-10
+        )
 
         # Oscillation analysis
         oscillation_amplitude = np.max(pressure_field) - np.min(pressure_field)
 
         return {
-            'regularity_metric': float(regularity_metric),
-            'oscillation_amplitude': float(oscillation_amplitude)
+            "regularity_metric": float(regularity_metric),
+            "oscillation_amplitude": float(oscillation_amplitude),
         }
 
     def analyze_boundary_layers(self, velocity_field):
@@ -594,10 +714,7 @@ class NavierStokesComputationThread(QThread):
         # Estimate wall shear stress (simplified)
         shear_stress = self.viscosity * np.max(wall_gradient)
 
-        return {
-            'thickness': float(thickness),
-            'shear_stress': float(shear_stress)
-        }
+        return {"thickness": float(thickness), "shear_stress": float(shear_stress)}
 
     def solve_navier_stokes(self, u, p, dt, dx):
         """
@@ -614,10 +731,15 @@ class NavierStokesComputationThread(QThread):
         if self.memory_monitor and self.memory_monitor.should_trigger_warning():
             self.status_updated.emit("Memory optimization triggered...")
             import gc
+
             gc.collect()
 
         # Use GPU acceleration if available
-        if self.use_gpu and self.gpu_accelerator and self.gpu_accelerator.is_available():
+        if (
+            self.use_gpu
+            and self.gpu_accelerator
+            and self.gpu_accelerator.is_available()
+        ):
             u_new, p_new = self.solve_navier_stokes_gpu(u, p, dt, dx)
         else:
             u_new, p_new = self.solve_navier_stokes_cpu(u, p, dt, dx)
@@ -633,30 +755,38 @@ class NavierStokesComputationThread(QThread):
         for i in range(1, self.grid_size - 1):
             for j in range(1, self.grid_size - 1):
                 # u-component (x-momentum)
-                convection_u = -(u[i, j, 0] * (u[i+1, j, 0] - u[i-1, j, 0]) / (2*dx) +
-                               u[i, j, 1] * (u[i, j+1, 0] - u[i, j-1, 0]) / (2*dx))
+                convection_u = -(
+                    u[i, j, 0] * (u[i + 1, j, 0] - u[i - 1, j, 0]) / (2 * dx)
+                    + u[i, j, 1] * (u[i, j + 1, 0] - u[i, j - 1, 0]) / (2 * dx)
+                )
 
                 diffusion_u = self.viscosity * (
-                    (u[i+1, j, 0] - 2*u[i, j, 0] + u[i-1, j, 0]) / (dx*dx) +
-                    (u[i, j+1, 0] - 2*u[i, j, 0] + u[i, j-1, 0]) / (dx*dx)
+                    (u[i + 1, j, 0] - 2 * u[i, j, 0] + u[i - 1, j, 0]) / (dx * dx)
+                    + (u[i, j + 1, 0] - 2 * u[i, j, 0] + u[i, j - 1, 0]) / (dx * dx)
                 )
 
-                pressure_gradient_u = -(p[i+1, j] - p[i-1, j]) / (2*dx)
+                pressure_gradient_u = -(p[i + 1, j] - p[i - 1, j]) / (2 * dx)
 
-                u_new[i, j, 0] = u[i, j, 0] + dt * (diffusion_u + convection_u + pressure_gradient_u)
+                u_new[i, j, 0] = u[i, j, 0] + dt * (
+                    diffusion_u + convection_u + pressure_gradient_u
+                )
 
                 # v-component (y-momentum)
-                convection_v = -(u[i, j, 0] * (u[i, j+1, 1] - u[i, j-1, 1]) / (2*dx) +
-                               u[i, j, 1] * (u[i+1, j, 1] - u[i-1, j, 1]) / (2*dx))
-
-                diffusion_v = self.viscosity * (
-                    (u[i+1, j, 1] - 2*u[i, j, 1] + u[i-1, j, 1]) / (dx*dx) +
-                    (u[i, j+1, 1] - 2*u[i, j, 1] + u[i, j-1, 1]) / (dx*dx)
+                convection_v = -(
+                    u[i, j, 0] * (u[i, j + 1, 1] - u[i, j - 1, 1]) / (2 * dx)
+                    + u[i, j, 1] * (u[i + 1, j, 1] - u[i - 1, j, 1]) / (2 * dx)
                 )
 
-                pressure_gradient_v = -(p[i, j+1] - p[i, j-1]) / (2*dx)
+                diffusion_v = self.viscosity * (
+                    (u[i + 1, j, 1] - 2 * u[i, j, 1] + u[i - 1, j, 1]) / (dx * dx)
+                    + (u[i, j + 1, 1] - 2 * u[i, j, 1] + u[i, j - 1, 1]) / (dx * dx)
+                )
 
-                u_new[i, j, 1] = u[i, j, 1] + dt * (diffusion_v + convection_v + pressure_gradient_v)
+                pressure_gradient_v = -(p[i, j + 1] - p[i, j - 1]) / (2 * dx)
+
+                u_new[i, j, 1] = u[i, j, 1] + dt * (
+                    diffusion_v + convection_v + pressure_gradient_v
+                )
 
         # Apply boundary conditions
         u_new = self.apply_boundary_conditions(u_new)
@@ -681,13 +811,17 @@ class NavierStokesComputationThread(QThread):
                 p_new_gpu = self.gpu_accelerator.to_gpu(p.astype(np.float32))
 
                 # Apply momentum equations (simplified vectorized approach)
-                u_new_gpu, p_new_gpu = self.apply_momentum_gpu(u_gpu, p_gpu, u_new_gpu, p_new_gpu, dt, dx)
+                u_new_gpu, p_new_gpu = self.apply_momentum_gpu(
+                    u_gpu, p_gpu, u_new_gpu, p_new_gpu, dt, dx
+                )
 
                 # Apply boundary conditions
                 u_new_gpu = self.apply_boundary_conditions_gpu(u_new_gpu)
 
                 # Solve pressure Poisson equation
-                p_new_gpu = self.solve_pressure_poisson_gpu(u_new_gpu, p_new_gpu, dx, iterations=5)
+                p_new_gpu = self.solve_pressure_poisson_gpu(
+                    u_new_gpu, p_new_gpu, dx, iterations=5
+                )
 
                 # Transfer back to CPU
                 u_new = self.gpu_accelerator.from_gpu(u_new_gpu)
@@ -763,20 +897,25 @@ class NavierStokesComputationThread(QThread):
             for i in range(1, self.grid_size - 1):
                 for j in range(1, self.grid_size - 1):
                     # Divergence of velocity field
-                    div_u = (u[i+1, j, 0] - u[i-1, j, 0]) / (2*dx) + \
-                           (u[i, j+1, 1] - u[i, j-1, 1]) / (2*dx)
+                    div_u = (u[i + 1, j, 0] - u[i - 1, j, 0]) / (2 * dx) + (
+                        u[i, j + 1, 1] - u[i, j - 1, 1]
+                    ) / (2 * dx)
 
                     # Jacobi iteration for Poisson equation
-                    p_new[i, j] = (p_old[i+1, j] + p_old[i-1, j] +
-                                 p_old[i, j+1] + p_old[i, j-1] -
-                                 dx*dx*div_u) / 4.0
+                    p_new[i, j] = (
+                        p_old[i + 1, j]
+                        + p_old[i - 1, j]
+                        + p_old[i, j + 1]
+                        + p_old[i, j - 1]
+                        - dx * dx * div_u
+                    ) / 4.0
 
         return p_new
 
     def compute_flow_statistics(self, u, p, dx):
         """Compute various flow statistics."""
         # Velocity magnitude
-        velocity_magnitude = np.sqrt(u[:, :, 0]**2 + u[:, :, 1]**2)
+        velocity_magnitude = np.sqrt(u[:, :, 0] ** 2 + u[:, :, 1] ** 2)
         max_velocity = np.max(velocity_magnitude)
 
         # Kinetic energy
@@ -789,17 +928,17 @@ class NavierStokesComputationThread(QThread):
         vorticity = np.zeros_like(velocity_magnitude)
         for i in range(1, self.grid_size - 1):
             for j in range(1, self.grid_size - 1):
-                du_dy = (u[i, j+1, 0] - u[i, j-1, 0]) / (2*dx)
-                dv_dx = (u[i+1, j, 1] - u[i-1, j, 1]) / (2*dx)
+                du_dy = (u[i, j + 1, 0] - u[i, j - 1, 0]) / (2 * dx)
+                dv_dx = (u[i + 1, j, 1] - u[i - 1, j, 1]) / (2 * dx)
                 vorticity[i, j] = dv_dx - du_dy
 
         max_vorticity = np.max(np.abs(vorticity))
 
         return {
-            'max_velocity': max_velocity,
-            'kinetic_energy': kinetic_energy,
-            'pressure_gradient': pressure_gradient,
-            'vorticity': max_vorticity
+            "max_velocity": max_velocity,
+            "kinetic_energy": kinetic_energy,
+            "pressure_gradient": pressure_gradient,
+            "vorticity": max_vorticity,
         }
 
     def analyze_flow(self, velocity_field, pressure_field, flow_statistics):
@@ -812,8 +951,12 @@ class NavierStokesComputationThread(QThread):
 
         results.append("Performance Information:")
         results.append("-" * 23)
-        results.append(f"GPU acceleration: {'Enabled' if gpu_available else 'Disabled'}")
-        results.append(f"Memory optimization: {'Enabled' if memory_opt_used else 'Disabled'}")
+        results.append(
+            f"GPU acceleration: {'Enabled' if gpu_available else 'Disabled'}"
+        )
+        results.append(
+            f"Memory optimization: {'Enabled' if memory_opt_used else 'Disabled'}"
+        )
         if gpu_available:
             device_info = self.gpu_accelerator.get_device_info()
             results.append(f"GPU backend: {device_info.get('backend', 'Unknown')}")
@@ -828,15 +971,27 @@ class NavierStokesComputationThread(QThread):
 
         results.append("Flow Analysis Results:")
         results.append("-" * 25)
-        results.append(f"Final maximum velocity: {final_stats.get('max_velocity', 0):.4f}")
-        results.append(f"Final kinetic energy: {final_stats.get('kinetic_energy', 0):.4f}")
-        results.append(f"Final pressure gradient: {final_stats.get('pressure_gradient', 0):.4f}")
-        results.append(f"Final maximum vorticity: {final_stats.get('vorticity', 0):.4f}")
+        results.append(
+            f"Final maximum velocity: {final_stats.get('max_velocity', 0):.4f}"
+        )
+        results.append(
+            f"Final kinetic energy: {final_stats.get('kinetic_energy', 0):.4f}"
+        )
+        results.append(
+            f"Final pressure gradient: {final_stats.get('pressure_gradient', 0):.4f}"
+        )
+        results.append(
+            f"Final maximum vorticity: {final_stats.get('vorticity', 0):.4f}"
+        )
 
         # Convergence analysis
-        if len(flow_statistics['max_velocity']) > 10:
-            velocity_history = flow_statistics['max_velocity'][-20:]  # Last 20 measurements
-            convergence_rate = np.abs(np.diff(velocity_history)) / np.array(velocity_history[:-1])
+        if len(flow_statistics["max_velocity"]) > 10:
+            velocity_history = flow_statistics["max_velocity"][
+                -20:
+            ]  # Last 20 measurements
+            convergence_rate = np.abs(np.diff(velocity_history)) / np.array(
+                velocity_history[:-1]
+            )
             avg_convergence = np.mean(convergence_rate)
             results.append(f"Convergence rate (velocity): {avg_convergence:.6f}")
 
@@ -860,8 +1015,16 @@ class NavierStokesComputationThread(QThread):
         inlet_profile = velocity_field[0, :, 0]  # Inlet velocity profile
         outlet_profile = velocity_field[-1, :, 0]  # Outlet velocity profile
 
-        inlet_uniformity = 1.0 - np.std(inlet_profile) / np.mean(inlet_profile) if np.mean(inlet_profile) > 0 else 0
-        outlet_uniformity = 1.0 - np.std(outlet_profile) / np.mean(outlet_profile) if np.mean(outlet_profile) > 0 else 0
+        inlet_uniformity = (
+            1.0 - np.std(inlet_profile) / np.mean(inlet_profile)
+            if np.mean(inlet_profile) > 0
+            else 0
+        )
+        outlet_uniformity = (
+            1.0 - np.std(outlet_profile) / np.mean(outlet_profile)
+            if np.mean(outlet_profile) > 0
+            else 0
+        )
 
         results.append(f"Inlet velocity uniformity: {inlet_uniformity:.3f}")
         results.append(f"Outlet velocity uniformity: {outlet_uniformity:.3f}")
@@ -874,9 +1037,11 @@ class NavierStokesComputationThread(QThread):
         results.append(f"Pressure drop: {pressure_drop:.4f}")
 
         # Stability analysis
-        max_velocity = final_stats.get('max_velocity', 0)
+        max_velocity = final_stats.get("max_velocity", 0)
         if max_velocity > 1000:  # Arbitrary threshold for potential instability
-            results.append("WARNING: High velocity detected - possible numerical instability")
+            results.append(
+                "WARNING: High velocity detected - possible numerical instability"
+            )
         elif np.isnan(max_velocity) or np.isinf(max_velocity):
             results.append("CRITICAL: Numerical instability detected (NaN/Inf values)")
 
@@ -896,7 +1061,9 @@ class NavierStokesComputationThread(QThread):
         results.append("")
         results.append("Simulation Notes:")
         results.append("-" * 15)
-        results.append("This is an optimized 2D Navier-Stokes solver with GPU acceleration.")
+        results.append(
+            "This is an optimized 2D Navier-Stokes solver with GPU acceleration."
+        )
         results.append("For production CFD, consider:")
         results.append("- 3D domains with turbulence models (k-ε, k-ω, LES)")
         results.append("- Advanced numerical schemes (FEM, FVM, FDM)")
@@ -948,7 +1115,8 @@ class NavierStokesWidget(QWidget):
             "and research-grade flow regularity analysis for Navier-Stokes Millennium Prize Problem."
         )
         description.setWordWrap(True)
-        description.setStyleSheet("background-color: #e0ffff; padding: 10px; border: 1px solid #ddd;")
+        description.setObjectName("problemDescription")
+        description.setProperty("tint", "navier_stokes")
         layout.addWidget(description)
 
         # Parameters group
@@ -1076,7 +1244,11 @@ class NavierStokesWidget(QWidget):
                 raise ValueError("Inlet velocity must be positive")
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -1087,8 +1259,13 @@ class NavierStokesWidget(QWidget):
             use_memory_opt = self.memory_checkbox.isChecked()
 
             self.computation_thread = NavierStokesComputationThread(
-                grid_size, reynolds_number, time_steps, viscosity, inlet_velocity,
-                use_gpu=use_gpu, use_memory_opt=use_memory_opt
+                grid_size,
+                reynolds_number,
+                time_steps,
+                viscosity,
+                inlet_velocity,
+                use_gpu=use_gpu,
+                use_memory_opt=use_memory_opt,
             )
             self.computation_thread.progress_updated.connect(self.progress_bar.setValue)
             self.computation_thread.status_updated.connect(self.status_label.setText)
@@ -1111,14 +1288,14 @@ class NavierStokesWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': 'Navier-Stokes Equations',
-            'grid_size': self.grid_size_input.value(),
-            'reynolds_number': self.reynolds_input.value(),
-            'time_steps': self.time_steps_input.value(),
-            'viscosity': self.viscosity_input.value(),
-            'inlet_velocity': self.velocity_input.value(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": "Navier-Stokes Equations",
+            "grid_size": self.grid_size_input.value(),
+            "reynolds_number": self.reynolds_input.value(),
+            "time_steps": self.time_steps_input.value(),
+            "viscosity": self.viscosity_input.value(),
+            "inlet_velocity": self.velocity_input.value(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):
@@ -1128,22 +1305,22 @@ class NavierStokesWidget(QWidget):
     def get_parameters(self):
         """Get current parameter values."""
         return {
-            'grid_size': self.grid_size_input.value(),
-            'reynolds_number': self.reynolds_input.value(),
-            'time_steps': self.time_steps_input.value(),
-            'viscosity': self.viscosity_input.value(),
-            'inlet_velocity': self.velocity_input.value()
+            "grid_size": self.grid_size_input.value(),
+            "reynolds_number": self.reynolds_input.value(),
+            "time_steps": self.time_steps_input.value(),
+            "viscosity": self.viscosity_input.value(),
+            "inlet_velocity": self.velocity_input.value(),
         }
 
     def set_parameters(self, parameters):
         """Set parameter values from saved data."""
-        if 'grid_size' in parameters:
-            self.grid_size_input.setValue(parameters['grid_size'])
-        if 'reynolds_number' in parameters:
-            self.reynolds_input.setValue(parameters['reynolds_number'])
-        if 'time_steps' in parameters:
-            self.time_steps_input.setValue(parameters['time_steps'])
-        if 'viscosity' in parameters:
-            self.viscosity_input.setValue(parameters['viscosity'])
-        if 'inlet_velocity' in parameters:
-            self.velocity_input.setValue(parameters['inlet_velocity'])
+        if "grid_size" in parameters:
+            self.grid_size_input.setValue(parameters["grid_size"])
+        if "reynolds_number" in parameters:
+            self.reynolds_input.setValue(parameters["reynolds_number"])
+        if "time_steps" in parameters:
+            self.time_steps_input.setValue(parameters["time_steps"])
+        if "viscosity" in parameters:
+            self.viscosity_input.setValue(parameters["viscosity"])
+        if "inlet_velocity" in parameters:
+            self.velocity_input.setValue(parameters["inlet_velocity"])

@@ -3,20 +3,21 @@
 Unit tests for mathematical computation functions in TPT Millennium.
 """
 
-import unittest
-import sys
-import os
 import math
+import os
+import sys
+import unittest
+
 import numpy as np
 
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from problems.riemann_zeros import RiemannComputationThread
 from problems.bsd_conjecture import BSDComputationThread
-from problems.waring_problem import WaringComputationThread
 from problems.landau_problems import LandauComputationThread
+from problems.riemann_zeros import RiemannComputationThread
 from problems.smale_problems import SmaleComputationThread
+from problems.waring_problem import WaringComputationThread
 
 
 class TestRiemannComputations(unittest.TestCase):
@@ -25,9 +26,7 @@ class TestRiemannComputations(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures."""
         self.thread = RiemannComputationThread(
-            start_height=1000,
-            num_zeros=5,
-            precision=20
+            start_height=1000, num_zeros=5, precision=20
         )
 
     def test_thread_initialization(self):
@@ -40,9 +39,9 @@ class TestRiemannComputations(unittest.TestCase):
         """Test basic zero verification logic."""
         # This is a simplified test - the actual algorithm is complex
         # We just verify the thread can be created and has the right methods
-        self.assertTrue(hasattr(self.thread, 'run'))
-        self.assertTrue(hasattr(self.thread, 'verify_zero'))
-        self.assertTrue(hasattr(self.thread, 'compute_zeta_cached'))
+        self.assertTrue(hasattr(self.thread, "run"))
+        self.assertTrue(hasattr(self.thread, "verify_zero"))
+        self.assertTrue(hasattr(self.thread, "compute_zeta_cached"))
 
 
 class TestBSDComputations(unittest.TestCase):
@@ -51,9 +50,7 @@ class TestBSDComputations(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures."""
         self.thread = BSDComputationThread(
-            curve_type="General",
-            start_conductor=11,
-            num_curves=10
+            curve_type="General", start_conductor=11, num_curves=10
         )
 
     def test_thread_initialization(self):
@@ -65,9 +62,9 @@ class TestBSDComputations(unittest.TestCase):
     def test_basic_functionality(self):
         """Test basic BSD thread functionality."""
         # Just test that the thread has the expected methods
-        self.assertTrue(hasattr(self.thread, 'run'))
-        self.assertTrue(hasattr(self.thread, 'generate_general_curve'))
-        self.assertTrue(hasattr(self.thread, 'compute_l_function'))
+        self.assertTrue(hasattr(self.thread, "run"))
+        self.assertTrue(hasattr(self.thread, "generate_general_curve"))
+        self.assertTrue(hasattr(self.thread, "compute_l_function"))
 
 
 class TestWaringComputations(unittest.TestCase):
@@ -76,9 +73,7 @@ class TestWaringComputations(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures."""
         self.thread = WaringComputationThread(
-            k=2,  # Squares
-            max_n=50,
-            check_existing=True
+            k=2, max_n=50, check_existing=True  # Squares
         )
 
     def test_thread_initialization(self):
@@ -90,9 +85,9 @@ class TestWaringComputations(unittest.TestCase):
     def test_basic_functionality(self):
         """Test basic Waring thread functionality."""
         # Just test that the thread has the expected methods
-        self.assertTrue(hasattr(self.thread, 'run'))
-        self.assertTrue(hasattr(self.thread, 'compute_waring_number'))
-        self.assertTrue(hasattr(self.thread, 'find_representation'))
+        self.assertTrue(hasattr(self.thread, "run"))
+        self.assertTrue(hasattr(self.thread, "compute_waring_number"))
+        self.assertTrue(hasattr(self.thread, "find_representation"))
 
 
 class TestLandauComputations(unittest.TestCase):
@@ -101,9 +96,7 @@ class TestLandauComputations(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures."""
         self.thread = LandauComputationThread(
-            problem_number=1,  # Goldbach
-            max_value=100,
-            precision=20
+            problem_number=1, max_value=100, precision=20  # Goldbach
         )
 
     def test_thread_initialization(self):
@@ -156,9 +149,7 @@ class TestSmaleComputations(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures."""
         self.thread = SmaleComputationThread(
-            problem_number=3,  # Polynomial systems
-            precision=20,
-            max_iterations=100
+            problem_number=3, precision=20, max_iterations=100  # Polynomial systems
         )
 
     def test_thread_initialization(self):
@@ -170,8 +161,8 @@ class TestSmaleComputations(unittest.TestCase):
     def test_polynomial_system_solving(self):
         """Test solving simple polynomial systems."""
         # The actual implementation is complex, just test that methods exist
-        self.assertTrue(hasattr(self.thread, 'solve_problem_3'))
-        self.assertTrue(hasattr(self.thread, 'solve_problem_1'))
+        self.assertTrue(hasattr(self.thread, "solve_problem_3"))
+        self.assertTrue(hasattr(self.thread, "solve_problem_1"))
 
     def test_matrix_conditioning(self):
         """Test matrix conditioning analysis."""
@@ -205,28 +196,44 @@ class TestMathematicalCorrectness(unittest.TestCase):
 
         # Check all primes up to 100 are included
         known_primes_up_to_100 = [
-            2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47,
-            53, 59, 61, 67, 71, 73, 79, 83, 89, 97
+            2,
+            3,
+            5,
+            7,
+            11,
+            13,
+            17,
+            19,
+            23,
+            29,
+            31,
+            37,
+            41,
+            43,
+            47,
+            53,
+            59,
+            61,
+            67,
+            71,
+            73,
+            79,
+            83,
+            89,
+            97,
         ]
         self.assertEqual(primes, known_primes_up_to_100)
 
-
-
     def test_gcd_computation(self):
         """Test GCD computation if used in algorithms."""
+
         # Many algorithms use GCD, test a simple implementation
         def gcd(a, b):
             while b:
                 a, b = b, a % b
             return a
 
-        test_cases = [
-            (48, 18, 6),
-            (100, 75, 25),
-            (17, 23, 1),
-            (0, 5, 5),
-            (7, 0, 7)
-        ]
+        test_cases = [(48, 18, 6), (100, 75, 25), (17, 23, 1), (0, 5, 5), (7, 0, 7)]
 
         for a, b, expected in test_cases:
             result = gcd(a, b)
@@ -243,23 +250,24 @@ class TestPerformanceValidation(unittest.TestCase):
         # Test prime sieve scaling
         thread = LandauComputationThread(problem_number=1, max_value=1000, precision=20)
 
-        # Time small sieve
-        start = time.time()
-        primes_small = thread.sieve_of_eratosthenes(1000)
-        time_small = time.time() - start
+        # A single sieve of 1000 takes microseconds, below Windows timer
+        # resolution, so time many repetitions and use the high-resolution clock.
+        repeats = 200
 
-        # Time larger sieve
-        start = time.time()
-        primes_large = thread.sieve_of_eratosthenes(2000)
-        time_large = time.time() - start
+        def time_sieve(n):
+            start = time.perf_counter()
+            for _ in range(repeats):
+                thread.sieve_of_eratosthenes(n)
+            return max(time.perf_counter() - start, 1e-9)
 
-        # Should scale roughly with n*log(log(n))
-        # For n=2000 vs n=1000, ratio should be about 2 * log(log(2000))/log(log(1000))
+        time_small = time_sieve(1000)
+        time_large = time_sieve(2000)
+
+        # Should scale roughly with n*log(log(n)); n doubles, so the ratio
+        # should be about 2. Anything near n^2 (ratio 4) would be a regression.
         ratio = time_large / time_small
         self.assertLess(ratio, 5.0)  # Shouldn't be worse than linear
 
 
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

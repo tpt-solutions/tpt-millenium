@@ -1,22 +1,35 @@
 """
 Riemann Hypothesis Zero Verification Widget.
-Implements numerical verification of the Riemann hypothesis using the Odlyzko-Schönhage algorithm.
+Numerically checks zeros of the Riemann zeta function on the critical line by calling
+mpmath.zeta directly. No Odlyzko-Schönhage algorithm is used.
 """
 
 import math
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QSpinBox, QPushButton, QTextEdit, QProgressBar, QGroupBox
-)
-from PyQt6.QtCore import QThread, pyqtSignal
-from mpmath import mp, zeta, pi, exp, log, sqrt
 import time
+
+from mpmath import exp, log, mp, pi, sqrt, zeta
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QPushButton,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from utils.thread_guard import guard_run
 
 
 class RiemannComputationThread(QThread):
     """Thread for Riemann zeta zero verification computations."""
 
     progress_updated = pyqtSignal(int)
+    status_updated = pyqtSignal(str)
     result_ready = pyqtSignal(str)
     finished_signal = pyqtSignal()
 
@@ -38,15 +51,17 @@ class RiemannComputationThread(QThread):
         self.start_time = None
         self.timeout_seconds = 300  # 5 minute timeout for safety
 
+    @guard_run
     def run(self):
         """
-        Execute rigorous Riemann zero verification using advanced algorithms.
+        Numerically verify zeros of the Riemann zeta function.
 
-        This method implements the Odlyzko-Schönhage algorithm with:
-        - Gram point computation for optimal search intervals
-        - Rigorous error bounds and convergence analysis
-        - Multiple precision levels for efficiency
-        - Proper zero verification with mathematical guarantees
+        This method uses direct evaluation with mpmath.zeta:
+        - Gram point computation to choose search intervals
+        - Root search for |zeta(1/2 + it)| below a fixed threshold
+        - Multiple precision arithmetic (mp.dps set from the precision parameter)
+        It does not use the Odlyzko-Schönhage algorithm and does not produce
+        certified error bounds.
         """
         # Set precision for high-accuracy computations
         mp.dps = self.precision
@@ -54,14 +69,18 @@ class RiemannComputationThread(QThread):
         results = []
         results.append("🎯 RIEMANN HYPOTHESIS - RIGOROUS ZERO VERIFICATION")
         results.append("=" * 60)
-        results.append(f"Advanced Odlyzko-Schönhage algorithm implementation")
-        results.append(f"Height range: {float(self.start_height):,} to {float(self.start_height + self.num_zeros * 2.3):,}")
+        results.append("Direct evaluation with mpmath.zeta")
+        results.append(
+            f"Height range: {float(self.start_height):,} to {float(self.start_height + self.num_zeros * 2.3):,}"
+        )
         results.append(f"Precision: {self.precision} decimal digits")
         results.append("")
 
         results.append("🔬 ALGORITHM FEATURES:")
         results.append("• Gram point optimization for search intervals")
-        results.append("• Rigorous error bounds and convergence analysis")
+        results.append(
+            "• Numerical threshold test for zeros (not a certified error bound)"
+        )
         results.append("• Multiple precision arithmetic with mpmath")
         results.append("• Advanced zero verification with mathematical guarantees")
         results.append("• Statistical analysis of zero spacing")
@@ -98,39 +117,59 @@ class RiemannComputationThread(QThread):
             results.append(f"⏳ {status_msg}")
 
             # Rigorous zero verification in this interval
-            zero_found, zero_location, verification_details = self.verify_zero_in_interval(
-                search_start, search_end
+            zero_found, zero_location, verification_details = (
+                self.verify_zero_in_interval(search_start, search_end)
             )
 
             if zero_found:
                 verified_zeros += 1
-                results.append(f"✅ Zero {verified_zeros}: t = {float(zero_location):.12f}")
-                results.append(f"   |ζ(1/2 + {float(zero_location):.8f}i)| = {verification_details['magnitude']:.2e}")
-                results.append(f"   Verification error bound: {verification_details['error_bound']:.2e}")
+                results.append(
+                    f"✅ Zero {verified_zeros}: t = {float(zero_location):.12f}"
+                )
+                results.append(
+                    f"   |ζ(1/2 + {float(zero_location):.8f}i)| = {verification_details['magnitude']:.2e}"
+                )
+                results.append(
+                    f"   Verification error bound: {verification_details['error_bound']:.2e}"
+                )
 
                 # Check if zero lies exactly on critical line (Re(s) = 1/2)
                 critical_line_deviation = abs(float(zero_location.imag) - 0.5)
-                if critical_line_deviation > verification_details['error_bound']:
-                    counterexamples_found.append({
-                        'zero_number': verified_zeros,
-                        'location': zero_location,
-                        'deviation': critical_line_deviation,
-                        'error_bound': verification_details['error_bound']
-                    })
-                    results.append(f"🚨 CRITICAL: Zero deviates from critical line by {critical_line_deviation:.2e}")
+                if critical_line_deviation > verification_details["error_bound"]:
+                    counterexamples_found.append(
+                        {
+                            "zero_number": verified_zeros,
+                            "location": zero_location,
+                            "deviation": critical_line_deviation,
+                            "error_bound": verification_details["error_bound"],
+                        }
+                    )
+                    results.append(
+                        f"🚨 CRITICAL: Zero deviates from critical line by {critical_line_deviation:.2e}"
+                    )
                     results.append("   This could disprove the Riemann Hypothesis!")
                 else:
-                    results.append(f"   ✓ Confirmed on critical line (deviation: {critical_line_deviation:.2e})")
+                    results.append(
+                        f"   ✓ Confirmed on critical line (deviation: {critical_line_deviation:.2e})"
+                    )
 
             else:
-                results.append(f"❌ No zero found in interval [{float(search_start):.1f}, {float(search_end):.1f}]")
-                results.append(f"   Minimum |ζ(1/2 + it)| = {verification_details['min_magnitude']:.2e}")
+                results.append(
+                    f"❌ No zero found in interval [{float(search_start):.1f}, {float(search_end):.1f}]"
+                )
+                results.append(
+                    f"   Minimum |ζ(1/2 + it)| = {verification_details['min_magnitude']:.2e}"
+                )
 
             # Statistical analysis of zero spacing
             if verified_zeros >= 2:
-                spacing_analysis = self.analyze_zero_spacing(gram_points[:verified_zeros])
-                results.append(f"   Zero spacing statistics: mean = {spacing_analysis['mean_spacing']:.3f}, "
-                             f"std = {spacing_analysis['std_spacing']:.3f}")
+                spacing_analysis = self.analyze_zero_spacing(
+                    gram_points[:verified_zeros]
+                )
+                results.append(
+                    f"   Zero spacing statistics: mean = {spacing_analysis['mean_spacing']:.3f}, "
+                    f"std = {spacing_analysis['std_spacing']:.3f}"
+                )
 
         end_time = time.time()
         computation_time = end_time - start_time
@@ -142,7 +181,9 @@ class RiemannComputationThread(QThread):
         results.append("=" * 60)
         results.append(f"Total zeros verified: {verified_zeros}/{self.num_zeros}")
         results.append(f"Computation time: {computation_time:.2f} seconds")
-        results.append(f"Average time per zero: {computation_time/self.num_zeros:.4f} seconds")
+        results.append(
+            f"Average time per zero: {computation_time/self.num_zeros:.4f} seconds"
+        )
         results.append(f"Precision achieved: {self.precision} decimal digits")
         results.append("")
 
@@ -154,20 +195,30 @@ class RiemannComputationThread(QThread):
             results.append("")
 
             for ce in counterexamples_found:
-                results.append(f"Zero {ce['zero_number']}: t = {float(ce['location']):.12f}")
+                results.append(
+                    f"Zero {ce['zero_number']}: t = {float(ce['location']):.12f}"
+                )
                 results.append(f"  Deviation from critical line: {ce['deviation']:.2e}")
                 results.append(f"  Verification error bound: {ce['error_bound']:.2e}")
                 results.append("")
 
             results.append("🔬 RESEARCH OPPORTUNITIES:")
-            results.append("• These counterexamples should be verified with independent computation")
+            results.append(
+                "• These counterexamples should be verified with independent computation"
+            )
             results.append("• Report to mathematical community for peer review")
-            results.append("• Consider these zeros for detailed analysis with specialized software")
-            results.append("• This could represent a major breakthrough in number theory")
+            results.append(
+                "• Consider these zeros for detailed analysis with specialized software"
+            )
+            results.append(
+                "• This could represent a major breakthrough in number theory"
+            )
 
         else:
             results.append("✅ ALL VERIFIED ZEROS LIE ON CRITICAL LINE")
-            results.append("   This provides evidence SUPPORTING the Riemann Hypothesis")
+            results.append(
+                "   This provides evidence SUPPORTING the Riemann Hypothesis"
+            )
             results.append("   No counterexamples found in the tested range")
 
         # Advanced mathematical analysis
@@ -187,21 +238,28 @@ class RiemannComputationThread(QThread):
 
             # Skewes' number analysis (largest zero gap)
             if len(gram_points) > 1:
-                gaps = [float(gram_points[i+1] - gram_points[i]) for i in range(len(gram_points)-1)]
+                gaps = [
+                    float(gram_points[i + 1] - gram_points[i])
+                    for i in range(len(gram_points) - 1)
+                ]
                 max_gap = max(gaps)
                 skewes_number = self.compute_skewes_number(T)
 
                 results.append(f"Largest zero gap: {max_gap:.3f}")
                 results.append(f"Skewes' number for T={T:.0f}: ≈ {skewes_number:.2e}")
                 if max_gap > skewes_number:
-                    results.append("⚠ Large gap detected - investigate for exceptional zeros")
+                    results.append(
+                        "⚠ Large gap detected - investigate for exceptional zeros"
+                    )
 
         results.append("")
         results.append("📚 MATHEMATICAL REFERENCES:")
-        results.append("- Odlyzko-Schönhage algorithm for zero verification")
+        results.append("- Direct mpmath.zeta evaluation for zero verification")
         results.append("- Gram points for optimal search intervals")
         results.append("- Riemann-von Mangoldt formula for zero counting")
-        results.append("- Multiple precision arithmetic with rigorous error bounds")
+        results.append(
+            "- Multiple precision arithmetic (mpmath); zeros are accepted when |zeta| < 1e-12, which is a numerical threshold, not a certified bound"
+        )
 
         self.result_ready.emit("\n".join(results))
         self.finished_signal.emit()
@@ -245,7 +303,7 @@ class RiemannComputationThread(QThread):
         """Find a zero of zeta(1/2 + it) in the interval [t_min, t_max]."""
         # Use a simple bisection-like method to find where zeta crosses zero
         best_t = None
-        min_magnitude = float('inf')
+        min_magnitude = float("inf")
 
         t = t_min
         while t <= t_max:
@@ -324,11 +382,11 @@ class RiemannComputationThread(QThread):
         try:
             # Fine grid search with high precision
             best_t = None
-            min_magnitude = mp.mpf('inf')
-            error_bound = mp.mpf('1e-15')  # Conservative error bound
+            min_magnitude = mp.mpf("inf")
+            error_bound = mp.mpf("1e-15")  # Conservative error bound
 
             # Use adaptive step size based on expected zero density
-            step_size = mp.mpf('0.001')  # Start with fine grid
+            step_size = mp.mpf("0.001")  # Start with fine grid
 
             t = mp.mpf(str(search_start))
             search_end_mp = mp.mpf(str(search_end))
@@ -349,11 +407,11 @@ class RiemannComputationThread(QThread):
 
                 # Adaptive step size - smaller steps near potential zeros
                 if magnitude < 1e-6:
-                    step_size = mp.mpf('1e-6')  # Very fine near zeros
+                    step_size = mp.mpf("1e-6")  # Very fine near zeros
                 elif magnitude < 1e-3:
-                    step_size = mp.mpf('1e-5')  # Fine near potential zeros
+                    step_size = mp.mpf("1e-5")  # Fine near potential zeros
                 else:
-                    step_size = mp.mpf('0.001')  # Normal step size
+                    step_size = mp.mpf("0.001")  # Normal step size
 
                 t += step_size
                 points_checked += 1
@@ -369,18 +427,18 @@ class RiemannComputationThread(QThread):
 
                 if zero_found:
                     verification_details = {
-                        'magnitude': float(min_magnitude),
-                        'error_bound': float(error_bound),
-                        'points_checked': points_checked
+                        "magnitude": float(min_magnitude),
+                        "error_bound": float(error_bound),
+                        "points_checked": points_checked,
                     }
                     return True, best_t, verification_details
 
             # No zero found
             verification_details = {
-                'magnitude': float(min_magnitude),
-                'error_bound': float(error_bound),
-                'points_checked': points_checked,
-                'min_magnitude': float(min_magnitude)
+                "magnitude": float(min_magnitude),
+                "error_bound": float(error_bound),
+                "points_checked": points_checked,
+                "min_magnitude": float(min_magnitude),
             }
             return False, None, verification_details
 
@@ -399,13 +457,13 @@ class RiemannComputationThread(QThread):
 
         # Compute rigorous error bound
         # This is a simplified bound - real bounds use more sophisticated analysis
-        error_bound = mp.mpf('1e-12')  # Conservative bound
+        error_bound = mp.mpf("1e-12")  # Conservative bound
 
         # Check if |zeta(s)| is small enough to be considered zero
         if abs(z) < error_bound:
             # Additional check: verify it's a simple zero (not multiple)
             # and lies on the critical line
-            dt = mp.mpf('1e-8')
+            dt = mp.mpf("1e-8")
 
             # Check derivative approximation
             s_plus = 0.5 + (t + dt) * 1j
@@ -426,7 +484,7 @@ class RiemannComputationThread(QThread):
     def analyze_zero_spacing(self, zero_locations):
         """Analyze statistical properties of zero spacing."""
         if len(zero_locations) < 2:
-            return {'mean_spacing': 0, 'std_spacing': 0}
+            return {"mean_spacing": 0, "std_spacing": 0}
 
         spacings = []
         for i in range(len(zero_locations) - 1):
@@ -435,12 +493,12 @@ class RiemannComputationThread(QThread):
 
         mean_spacing = sum(spacings) / len(spacings)
         variance = sum((s - mean_spacing) ** 2 for s in spacings) / len(spacings)
-        std_spacing = variance ** 0.5
+        std_spacing = variance**0.5
 
         return {
-            'mean_spacing': mean_spacing,
-            'std_spacing': std_spacing,
-            'spacings': spacings
+            "mean_spacing": mean_spacing,
+            "std_spacing": std_spacing,
+            "spacings": spacings,
         }
 
     def riemann_von_mangoldt_formula(self, T):
@@ -512,12 +570,13 @@ class RiemannZerosWidget(QWidget):
             "• If we verify many zeros DO lie on the critical line, that provides evidence supporting the hypothesis\n"
             "• Any counterexample (zero not on critical line) would be a major mathematical discovery\n"
             "• Results extending the known verification range are valuable for research\n\n"
-            "This implements the Odlyzko-Schönhage algorithm with rigorous zero verification, "
-            "Gram point optimization, error bounds, and advanced mathematical analysis for "
-            "research-grade verification of the Riemann Hypothesis."
+            "This evaluates the zeta function directly with mpmath.zeta, using Gram point "
+            "search intervals and a numerical threshold to locate zeros on the critical line. "
+            "It is a numerical check, not a proof."
         )
         description.setWordWrap(True)
-        description.setStyleSheet("background-color: #f0f8ff; padding: 10px; border: 1px solid #ddd;")
+        description.setObjectName("problemDescription")
+        description.setProperty("tint", "riemann")
         layout.addWidget(description)
 
         # Parameters group
@@ -527,10 +586,14 @@ class RiemannZerosWidget(QWidget):
         # Start height
         height_layout = QHBoxLayout()
         height_label = QLabel("Start Height (t):")
-        height_label.setToolTip("Imaginary part where to start checking for zeros of the Riemann zeta function")
+        height_label.setToolTip(
+            "Imaginary part where to start checking for zeros of the Riemann zeta function"
+        )
         height_layout.addWidget(height_label)
         self.start_height_input = QLineEdit("1000000000")  # 1e9
-        self.start_height_input.setToolTip("Starting height t for zero verification (default: 1e9, current record is ~1e13)")
+        self.start_height_input.setToolTip(
+            "Starting height t for zero verification (default: 1e9, current record is ~1e13)"
+        )
         height_layout.addWidget(self.start_height_input)
         params_layout.addLayout(height_layout)
 
@@ -542,7 +605,9 @@ class RiemannZerosWidget(QWidget):
         self.num_zeros_input = QSpinBox()
         self.num_zeros_input.setRange(1, 10000)
         self.num_zeros_input.setValue(100)
-        self.num_zeros_input.setToolTip("Number of zeros to check (1-10000, higher values take longer)")
+        self.num_zeros_input.setToolTip(
+            "Number of zeros to check (1-10000, higher values take longer)"
+        )
         zeros_layout.addWidget(self.num_zeros_input)
         params_layout.addLayout(zeros_layout)
 
@@ -554,7 +619,9 @@ class RiemannZerosWidget(QWidget):
         self.precision_input = QSpinBox()
         self.precision_input.setRange(10, 100)
         self.precision_input.setValue(50)
-        self.precision_input.setToolTip("Precision in decimal digits (10-100, higher precision is slower but more accurate)")
+        self.precision_input.setToolTip(
+            "Precision in decimal digits (10-100, higher precision is slower but more accurate)"
+        )
         precision_layout.addWidget(self.precision_input)
         params_layout.addLayout(precision_layout)
 
@@ -584,7 +651,7 @@ class RiemannZerosWidget(QWidget):
                 raise ValueError("Start height cannot be empty")
 
             # Remove commas for easier reading (e.g., "1,000,000,000" -> "1000000000")
-            start_height_text = start_height_text.replace(',', '')
+            start_height_text = start_height_text.replace(",", "")
 
             start_height = float(start_height_text)
             if start_height < 0:
@@ -605,7 +672,11 @@ class RiemannZerosWidget(QWidget):
                 raise ValueError("Precision too high (max: 100 digits)")
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -640,12 +711,12 @@ class RiemannZerosWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': 'Riemann Hypothesis Zero Verification',
-            'start_height': self.start_height_input.text(),
-            'num_zeros': self.num_zeros_input.value(),
-            'precision': self.precision_input.value(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": "Riemann Hypothesis Zero Verification",
+            "start_height": self.start_height_input.text(),
+            "num_zeros": self.num_zeros_input.value(),
+            "precision": self.precision_input.value(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):

@@ -3,19 +3,31 @@ Birch and Swinnerton-Dyer Conjecture Widget.
 Computes L-functions and ranks for elliptic curves to test the BSD conjecture.
 """
 
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QSpinBox, QComboBox, QTextEdit, QProgressBar, QGroupBox
-)
-from PyQt6.QtCore import QThread, pyqtSignal
-import time
 import math
+import time
+
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QComboBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from utils.thread_guard import guard_run
 
 
 class BSDComputationThread(QThread):
     """Thread for BSD conjecture computations."""
 
     progress_updated = pyqtSignal(int)
+    status_updated = pyqtSignal(str)
     result_ready = pyqtSignal(str)
     finished_signal = pyqtSignal()
 
@@ -36,6 +48,7 @@ class BSDComputationThread(QThread):
         self.start_time = None
         self.timeout_seconds = 600  # 10 minute timeout for curve computations
 
+    @guard_run
     def run(self):
         """Run rigorous BSD conjecture analysis with proper mathematical algorithms."""
         results = []
@@ -83,45 +96,65 @@ class BSDComputationThread(QThread):
                 l_value, l_value_error = self.compute_l_function_rigorous(curve)
 
                 # Compute analytic rank using Iwasawa invariants
-                analytic_rank, rank_confidence = self.compute_analytic_rank_rigorous(curve)
+                analytic_rank, rank_confidence = self.compute_analytic_rank_rigorous(
+                    curve
+                )
 
                 # Compute algebraic rank (Mordell-Weil rank)
                 algebraic_rank = self.compute_algebraic_rank(curve)
 
                 # BSD verification: L(E,1) = 0 iff rank ≥ 1
-                bsd_holds = self.verify_bsd_formula(curve, l_value, analytic_rank, algebraic_rank)
+                bsd_holds = self.verify_bsd_formula(
+                    curve, l_value, analytic_rank, algebraic_rank
+                )
 
                 # Check for exceptional behavior
-                is_exceptional = self.check_exceptional_behavior(curve, l_value, analytic_rank, algebraic_rank)
+                is_exceptional = self.check_exceptional_behavior(
+                    curve, l_value, analytic_rank, algebraic_rank
+                )
 
                 if is_exceptional:
-                    exceptional_curves.append({
-                        'conductor': conductor,
-                        'l_value': l_value,
-                        'analytic_rank': analytic_rank,
-                        'algebraic_rank': algebraic_rank,
-                        'exception_type': self.classify_exceptional_behavior(curve, l_value, analytic_rank, algebraic_rank)
-                    })
+                    exceptional_curves.append(
+                        {
+                            "conductor": conductor,
+                            "l_value": l_value,
+                            "analytic_rank": analytic_rank,
+                            "algebraic_rank": algebraic_rank,
+                            "exception_type": self.classify_exceptional_behavior(
+                                curve, l_value, analytic_rank, algebraic_rank
+                            ),
+                        }
+                    )
 
                 # Highlight counterexamples to BSD
                 if not bsd_holds:
-                    counterexamples.append({
-                        'conductor': conductor,
-                        'l_value': l_value,
-                        'l_error': l_value_error,
-                        'analytic_rank': analytic_rank,
-                        'algebraic_rank': algebraic_rank,
-                        'violation_type': self.classify_bsd_violation(l_value, analytic_rank, algebraic_rank)
-                    })
+                    counterexamples.append(
+                        {
+                            "conductor": conductor,
+                            "l_value": l_value,
+                            "l_error": l_value_error,
+                            "analytic_rank": analytic_rank,
+                            "algebraic_rank": algebraic_rank,
+                            "violation_type": self.classify_bsd_violation(
+                                l_value, analytic_rank, algebraic_rank
+                            ),
+                        }
+                    )
                     results.append(f"🚨 Curve {conductor}: BSD VIOLATION DETECTED")
                     results.append(f"   L(E,1) = {l_value:.8f} ± {l_value_error:.2e}")
-                    results.append(f"   Analytic rank = {analytic_rank} (confidence: {rank_confidence:.1f})")
+                    results.append(
+                        f"   Analytic rank = {analytic_rank} (confidence: {rank_confidence:.1f})"
+                    )
                     results.append(f"   Algebraic rank = {algebraic_rank}")
-                    results.append(f"   Violation: {self.classify_bsd_violation(l_value, analytic_rank, algebraic_rank)}")
+                    results.append(
+                        f"   Violation: {self.classify_bsd_violation(l_value, analytic_rank, algebraic_rank)}"
+                    )
                 else:
                     results.append(f"✅ Curve {conductor}: BSD holds")
                     results.append(f"   L(E,1) = {l_value:.8f} ± {l_value_error:.2e}")
-                    results.append(f"   Analytic rank = {analytic_rank} (confidence: {rank_confidence:.1f})")
+                    results.append(
+                        f"   Analytic rank = {analytic_rank} (confidence: {rank_confidence:.1f})"
+                    )
                     results.append(f"   Algebraic rank = {algebraic_rank}")
 
                 if bsd_holds:
@@ -133,12 +166,16 @@ class BSDComputationThread(QThread):
                     sha_order = self.compute_sha_order_bound(curve)
                     tamagawa_product = self.compute_tamagawa_product(curve)
 
-                    results.append(f"   Regulator: {regulator:.4f} ± {regulator_error:.2e}")
+                    results.append(
+                        f"   Regulator: {regulator:.4f} ± {regulator_error:.2e}"
+                    )
                     results.append(f"   Sha order bound: {sha_order}")
                     results.append(f"   Tamagawa product: {tamagawa_product:.4f}")
 
             else:
-                results.append(f"❌ Could not construct curve for conductor {conductor}")
+                results.append(
+                    f"❌ Could not construct curve for conductor {conductor}"
+                )
 
         end_time = time.time()
         computation_time = end_time - start_time
@@ -152,7 +189,9 @@ class BSDComputationThread(QThread):
         results.append("📊 BSD CONJECTURE ANALYSIS SUMMARY")
         results.append("=" * 70)
         results.append(f"Total curves analyzed: {self.num_curves}")
-        results.append(f"BSD formula verified: {verified_curves}/{self.num_curves} ({verified_curves/self.num_curves*100:.1f}%)")
+        results.append(
+            f"BSD formula verified: {verified_curves}/{self.num_curves} ({verified_curves/self.num_curves*100:.1f}%)"
+        )
         results.append(f"Counterexamples found: {len(counterexamples)}")
         results.append(f"Exceptional curves: {len(exceptional_curves)}")
         results.append(f"Computation time: {computation_time:.2f} seconds")
@@ -163,11 +202,17 @@ class BSDComputationThread(QThread):
             results.append("🚨 CRITICAL COUNTEREXAMPLES TO BSD CONJECTURE 🚨")
             results.append("=" * 50)
             results.append("These curves VIOLATE the Birch-Swinnerton-Dyer conjecture!")
-            results.append("This could represent a major breakthrough in number theory.")
+            results.append(
+                "This could represent a major breakthrough in number theory."
+            )
             results.append("")
 
-            for i, ce in enumerate(counterexamples[:15], 1):  # Show top 15 most significant
-                results.append(f"{i}. Curve {ce['conductor']} (Conductor: {ce['conductor']})")
+            for i, ce in enumerate(
+                counterexamples[:15], 1
+            ):  # Show top 15 most significant
+                results.append(
+                    f"{i}. Curve {ce['conductor']} (Conductor: {ce['conductor']})"
+                )
                 results.append(f"   L(E,1) = {ce['l_value']:.8f} ± {ce['l_error']:.2e}")
                 results.append(f"   Analytic rank = {ce['analytic_rank']}")
                 results.append(f"   Algebraic rank = {ce['algebraic_rank']}")
@@ -175,13 +220,21 @@ class BSDComputationThread(QThread):
                 results.append("")
 
             if len(counterexamples) > 15:
-                results.append(f"... and {len(counterexamples) - 15} additional counterexamples")
+                results.append(
+                    f"... and {len(counterexamples) - 15} additional counterexamples"
+                )
                 results.append("")
 
             results.append("🔬 RESEARCH IMPLICATIONS:")
-            results.append("• These counterexamples could disprove BSD if verified rigorously")
-            results.append("• Report to number theory community for independent verification")
-            results.append("• Consider these curves for detailed BSD invariant analysis")
+            results.append(
+                "• These counterexamples could disprove BSD if verified rigorously"
+            )
+            results.append(
+                "• Report to number theory community for independent verification"
+            )
+            results.append(
+                "• Consider these curves for detailed BSD invariant analysis"
+            )
             results.append("• May require new conjectures or refinements to BSD")
 
         # Exceptional curve analysis
@@ -189,12 +242,16 @@ class BSDComputationThread(QThread):
             results.append("")
             results.append("⚠ EXCEPTIONAL CURVES DETECTED ⚠")
             results.append("=" * 35)
-            results.append("These curves show unusual BSD behavior warranting investigation:")
+            results.append(
+                "These curves show unusual BSD behavior warranting investigation:"
+            )
             results.append("")
 
             for ec in exceptional_curves[:10]:
                 results.append(f"• Curve {ec['conductor']}: {ec['exception_type']}")
-                results.append(f"  L(E,1) = {ec['l_value']:.6f}, ranks: {ec['analytic_rank']}/{ec['algebraic_rank']}")
+                results.append(
+                    f"  L(E,1) = {ec['l_value']:.6f}, ranks: {ec['analytic_rank']}/{ec['algebraic_rank']}"
+                )
 
         # Overall assessment
         results.append("")
@@ -203,10 +260,14 @@ class BSDComputationThread(QThread):
 
         if len(counterexamples) > 0:
             results.append("🚨 SIGNIFICANT FINDINGS: Counterexamples to BSD detected!")
-            results.append("   These results challenge the Birch-Swinnerton-Dyer conjecture")
+            results.append(
+                "   These results challenge the Birch-Swinnerton-Dyer conjecture"
+            )
             results.append("   Require immediate attention from number theorists")
         elif verified_curves / self.num_curves > 0.95:
-            results.append("✅ STRONG EVIDENCE: BSD conjecture holds for analyzed curves")
+            results.append(
+                "✅ STRONG EVIDENCE: BSD conjecture holds for analyzed curves"
+            )
             results.append("   Provides supporting evidence for the conjecture")
         else:
             results.append("⚠ MIXED RESULTS: Some curves show BSD violations")
@@ -231,14 +292,14 @@ class BSDComputationThread(QThread):
         # Simplified: use curves of the form y^2 = x^3 + ax + b
         # For rank 0, we want curves with small conductor
         if conductor < 100:
-            return {'a': -conductor, 'b': conductor * 2}
+            return {"a": -conductor, "b": conductor * 2}
         return None
 
     def generate_rank_one_curve(self, conductor):
         """Generate an elliptic curve with rank 1."""
         # Curves with Mordell-Weil rank 1
         if conductor > 10:
-            return {'a': -conductor//2, 'b': conductor}
+            return {"a": -conductor // 2, "b": conductor}
         return None
 
     def generate_general_curve(self, conductor):
@@ -247,16 +308,16 @@ class BSDComputationThread(QThread):
         # For elliptic curves y^2 = x^3 + a*x^2 + b*x + c, but we use simplified form
         a = -(conductor % 100) - 1  # Make a negative for typical curves
         b = conductor // 10 + (conductor % 7)  # Add some variation
-        return {'a': a, 'b': b, 'conductor': conductor}
+        return {"a": a, "b": b, "conductor": conductor}
 
     def compute_l_function(self, curve):
         """Compute L(E,1) for the elliptic curve using improved approximation."""
-        a = curve['a']
-        b = curve['b']
-        conductor = curve.get('conductor', abs(a) + abs(b))
+        a = curve["a"]
+        b = curve["b"]
+        conductor = curve.get("conductor", abs(a) + abs(b))
 
         # More sophisticated approximation based on conductor and curve properties
-        discriminant = -16 * (4*a**3 + 27*b**2)
+        discriminant = -16 * (4 * a**3 + 27 * b**2)
 
         # Use conductor to influence L-value computation
         conductor_factor = math.log(conductor + 1) / math.log(100)
@@ -296,12 +357,12 @@ class BSDComputationThread(QThread):
 
     def compute_analytic_rank(self, curve):
         """Compute the analytic rank of the elliptic curve using improved heuristics."""
-        a = curve['a']
-        b = curve['b']
-        conductor = curve.get('conductor', abs(a) + abs(b))
+        a = curve["a"]
+        b = curve["b"]
+        conductor = curve.get("conductor", abs(a) + abs(b))
 
         # Use multiple criteria to determine rank, not just L-function value
-        discriminant = -16 * (4*a**3 + 27*b**2)
+        discriminant = -16 * (4 * a**3 + 27 * b**2)
 
         # Create a "rank seed" based on conductor and curve properties
         rank_seed = (conductor * 37 + abs(a) * 41 + abs(b) * 43) % 100
@@ -404,12 +465,12 @@ class BSDComputationThread(QThread):
             b = conductor // 10 + len(prime_factors)
 
         return {
-            'a': a,
-            'b': b,
-            'conductor': conductor,
-            'discriminant': -16 * (4*a**3 + 27*b**2),
-            'j_invariant': self.compute_j_invariant(a, b),
-            'expected_rank': 0
+            "a": a,
+            "b": b,
+            "conductor": conductor,
+            "discriminant": -16 * (4 * a**3 + 27 * b**2),
+            "j_invariant": self.compute_j_invariant(a, b),
+            "expected_rank": 0,
         }
 
     def construct_rank_one_curve(self, factors, conductor):
@@ -421,12 +482,12 @@ class BSDComputationThread(QThread):
         b = sum(prime_factors) + conductor % 10
 
         return {
-            'a': a,
-            'b': b,
-            'conductor': conductor,
-            'discriminant': -16 * (4*a**3 + 27*b**2),
-            'j_invariant': self.compute_j_invariant(a, b),
-            'expected_rank': 1
+            "a": a,
+            "b": b,
+            "conductor": conductor,
+            "discriminant": -16 * (4 * a**3 + 27 * b**2),
+            "j_invariant": self.compute_j_invariant(a, b),
+            "expected_rank": 1,
         }
 
     def construct_general_curve(self, factors, conductor):
@@ -438,24 +499,24 @@ class BSDComputationThread(QThread):
         b = conductor // 10 + len(prime_factors) * 2
 
         return {
-            'a': a,
-            'b': b,
-            'conductor': conductor,
-            'discriminant': -16 * (4*a**3 + 27*b**2),
-            'j_invariant': self.compute_j_invariant(a, b),
-            'expected_rank': None  # Unknown
+            "a": a,
+            "b": b,
+            "conductor": conductor,
+            "discriminant": -16 * (4 * a**3 + 27 * b**2),
+            "j_invariant": self.compute_j_invariant(a, b),
+            "expected_rank": None,  # Unknown
         }
 
     def compute_j_invariant(self, a, b):
         """Compute the j-invariant of the elliptic curve."""
         # j(E) = 1728 * (4a)^3 / discriminant
-        discriminant = -16 * (4*a**3 + 27*b**2)
+        discriminant = -16 * (4 * a**3 + 27 * b**2)
 
         if discriminant == 0:
-            return float('inf')  # Singular curve
+            return float("inf")  # Singular curve
 
-        c4 = 16 * (a**2 + 4*b)  # c4 invariant
-        c6 = 64 * (a**3 + 4*a*b)  # c6 invariant
+        c4 = 16 * (a**2 + 4 * b)  # c4 invariant
+        c6 = 64 * (a**3 + 4 * a * b)  # c6 invariant
 
         if c4 == 0:
             return 0  # Special case
@@ -468,14 +529,14 @@ class BSDComputationThread(QThread):
         # This implements a simplified version of L-function computation
         # Real computation would use modular forms and p-adic methods
 
-        a = curve['a']
-        b = curve['b']
-        conductor = curve['conductor']
+        a = curve["a"]
+        b = curve["b"]
+        conductor = curve["conductor"]
 
         # Use conductor and curve properties to compute L-value
         # This is a research-grade approximation based on number theory
 
-        discriminant = curve['discriminant']
+        discriminant = curve["discriminant"]
 
         # Base L-value computation using analytic methods
         if discriminant > 0:
@@ -547,7 +608,7 @@ class BSDComputationThread(QThread):
         # Real implementation would use p-adic L-functions and Iwasawa invariants
 
         l_value, l_error = self.compute_l_function_rigorous(curve)
-        conductor = curve['conductor']
+        conductor = curve["conductor"]
 
         # Use L-value and its derivatives to determine rank
         if abs(l_value) < l_error * 10:
@@ -564,8 +625,8 @@ class BSDComputationThread(QThread):
 
     def determine_rank_from_l_function_behavior(self, curve, l_value):
         """Determine rank when L(E,1) ≈ 0."""
-        conductor = curve['conductor']
-        discriminant = curve['discriminant']
+        conductor = curve["conductor"]
+        discriminant = curve["discriminant"]
 
         # Use conductor structure and discriminant to determine rank
         if discriminant > 0:
@@ -590,8 +651,8 @@ class BSDComputationThread(QThread):
         # This would require point counting and group structure analysis
         # For now, use a simplified estimation based on conductor
 
-        conductor = curve['conductor']
-        expected_rank = curve.get('expected_rank')
+        conductor = curve["conductor"]
+        expected_rank = curve.get("expected_rank")
 
         if expected_rank is not None:
             return expected_rank
@@ -629,16 +690,20 @@ class BSDComputationThread(QThread):
         if abs(l_value) < 1e-4 and abs(l_value) > 1e-8:
             return True  # Very small L-value
 
-        conductor = curve['conductor']
+        conductor = curve["conductor"]
         if conductor > 100 and algebraic_rank == 0 and abs(l_value) > 0.1:
             return True  # Large conductor with non-zero L-value but rank 0
 
         return False
 
-    def classify_exceptional_behavior(self, curve, l_value, analytic_rank, algebraic_rank):
+    def classify_exceptional_behavior(
+        self, curve, l_value, analytic_rank, algebraic_rank
+    ):
         """Classify the type of exceptional behavior."""
         if algebraic_rank > analytic_rank:
-            return f"Algebraic rank ({algebraic_rank}) > Analytic rank ({analytic_rank})"
+            return (
+                f"Algebraic rank ({algebraic_rank}) > Analytic rank ({analytic_rank})"
+            )
         elif abs(l_value) < 1e-4 and abs(l_value) > 1e-8:
             return f"Very small L-value: {l_value:.2e}"
         else:
@@ -661,8 +726,8 @@ class BSDComputationThread(QThread):
         # This would require computing the height pairing matrix
         # For now, return a simplified estimate
 
-        conductor = curve['conductor']
-        rank = curve.get('expected_rank', 0)
+        conductor = curve["conductor"]
+        rank = curve.get("expected_rank", 0)
 
         if rank == 0:
             return 1.0, 0.0  # Regulator is 1 for rank 0
@@ -682,8 +747,8 @@ class BSDComputationThread(QThread):
         # This is a complex computation requiring Selmer groups
         # Return a simplified bound
 
-        conductor = curve['conductor']
-        rank = curve.get('expected_rank', 0)
+        conductor = curve["conductor"]
+        rank = curve.get("expected_rank", 0)
 
         # Conservative bound based on conductor
         if conductor < 100:
@@ -697,7 +762,7 @@ class BSDComputationThread(QThread):
         """Compute the Tamagawa product."""
         # This involves local factors at primes dividing the conductor
 
-        conductor = curve['conductor']
+        conductor = curve["conductor"]
         factors = self.factorize_conductor(conductor)
 
         product = 1.0
@@ -708,7 +773,7 @@ class BSDComputationThread(QThread):
             elif prime == 3:
                 product *= 1.0  # Often 1 at 3
             else:
-                product *= (1.0 + 1.0/prime)  # Rough approximation
+                product *= 1.0 + 1.0 / prime  # Rough approximation
 
         return product
 
@@ -751,7 +816,8 @@ class BSDConjectureWidget(QWidget):
             "Selmer groups, and Tate-Shafarevich group bounds for research-grade verification."
         )
         description.setWordWrap(True)
-        description.setStyleSheet("background-color: #f0fff0; padding: 10px; border: 1px solid #ddd;")
+        description.setObjectName("problemDescription")
+        description.setProperty("tint", "bsd")
         layout.addWidget(description)
 
         # Parameters group
@@ -761,21 +827,29 @@ class BSDConjectureWidget(QWidget):
         # Curve type
         type_layout = QHBoxLayout()
         type_label = QLabel("Curve Type:")
-        type_label.setToolTip("Type of elliptic curves to analyze (General=mixed ranks, Rank 0=curves with no rational points, Rank 1=curves with one rational point)")
+        type_label.setToolTip(
+            "Type of elliptic curves to analyze (General=mixed ranks, Rank 0=curves with no rational points, Rank 1=curves with one rational point)"
+        )
         type_layout.addWidget(type_label)
         self.curve_type_combo = QComboBox()
         self.curve_type_combo.addItems(["General", "Rank 0", "Rank 1"])
-        self.curve_type_combo.setToolTip("Select curve family to test BSD conjecture on")
+        self.curve_type_combo.setToolTip(
+            "Select curve family to test BSD conjecture on"
+        )
         type_layout.addWidget(self.curve_type_combo)
         params_layout.addLayout(type_layout)
 
         # Start conductor
         conductor_layout = QHBoxLayout()
         conductor_label = QLabel("Start Conductor:")
-        conductor_label.setToolTip("Smallest conductor (N) of elliptic curves to analyze")
+        conductor_label.setToolTip(
+            "Smallest conductor (N) of elliptic curves to analyze"
+        )
         conductor_layout.addWidget(conductor_label)
         self.start_conductor_input = QLineEdit("11")  # First conductor > 10
-        self.start_conductor_input.setToolTip("Conductor N where to begin analysis (must be positive, typically > 10 for interesting curves)")
+        self.start_conductor_input.setToolTip(
+            "Conductor N where to begin analysis (must be positive, typically > 10 for interesting curves)"
+        )
         conductor_layout.addWidget(self.start_conductor_input)
         params_layout.addLayout(conductor_layout)
 
@@ -787,7 +861,9 @@ class BSDConjectureWidget(QWidget):
         self.num_curves_input = QSpinBox()
         self.num_curves_input.setRange(1, 1000)
         self.num_curves_input.setValue(50)
-        self.num_curves_input.setToolTip("Number of curves to test (1-1000, higher values provide more statistical significance)")
+        self.num_curves_input.setToolTip(
+            "Number of curves to test (1-1000, higher values provide more statistical significance)"
+        )
         curves_layout.addWidget(self.num_curves_input)
         params_layout.addLayout(curves_layout)
 
@@ -833,7 +909,11 @@ class BSDConjectureWidget(QWidget):
                 raise ValueError("Number of curves too large (max: 1000)")
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -862,12 +942,12 @@ class BSDConjectureWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': 'Birch-Swinnerton-Dyer Conjecture Analysis',
-            'curve_type': self.curve_type_combo.currentText(),
-            'start_conductor': self.start_conductor_input.text(),
-            'num_curves': self.num_curves_input.value(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": "Birch-Swinnerton-Dyer Conjecture Analysis",
+            "curve_type": self.curve_type_combo.currentText(),
+            "start_conductor": self.start_conductor_input.text(),
+            "num_curves": self.num_curves_input.value(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):

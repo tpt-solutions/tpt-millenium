@@ -31,7 +31,7 @@
 
 1. **Clone or download** the repository:
    ```bash
-   git clone https://github.com/tpt-millennium/tpt-millennium.git
+   git clone https://github.com/tpt-solutions/tpt-millenium.git
    cd tpt-millennium
    ```
 
@@ -66,7 +66,6 @@
 ### Core Dependencies
 - **PyQt6**: GUI framework
 - **numpy**: Numerical computations
-- **scipy**: Scientific computing
 - **matplotlib**: Plotting (optional)
 - **sympy**: Symbolic mathematics
 - **mpmath**: High-precision arithmetic
@@ -177,8 +176,8 @@ pip install --user -r requirements.txt
 ### Getting Help
 
 - **Documentation**: Check the [User Manual](../../USER_MANUAL.md)
-- **Issues**: Report bugs on [GitHub Issues](https://github.com/tpt-millennium/tpt-millennium/issues)
-- **Discussions**: Ask questions on [GitHub Discussions](https://github.com/tpt-millennium/tpt-millennium/discussions)
+- **Issues**: Report bugs on [GitHub Issues](https://github.com/tpt-solutions/tpt-millenium/issues)
+- **Discussions**: Ask questions on [GitHub Discussions](https://github.com/tpt-solutions/tpt-millenium/discussions)
 
 ## ✅ Verification
 

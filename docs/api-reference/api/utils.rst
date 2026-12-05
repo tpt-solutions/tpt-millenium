@@ -35,14 +35,8 @@ Result Exporter
    # JSON export
    exporter.export_to_json(results, "results.json")
 
-   # CSV export
-   exporter.export_to_csv(results, "results.csv")
-
-   # LaTeX export for academic papers
-   exporter.export_to_latex(results, "results.tex")
-
-   # PDF export
-   exporter.export_to_pdf(results, "results.pdf")
+   # JSON, CSV, PDF and LaTeX files are written to exports/
+   exporter.export_results(results, "Problem Name")
 
 **Supported Export Formats:**
 

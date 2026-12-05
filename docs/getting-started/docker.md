@@ -10,7 +10,7 @@ TPT Millennium provides Docker support for easy deployment and development. Dock
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/tpt-millennium/tpt-millennium.git
+   git clone https://github.com/tpt-solutions/tpt-millenium.git
    cd tpt-millennium
    ```
 
@@ -303,5 +303,5 @@ When contributing, please:
 ## Support
 
 - **Documentation**: [Main Documentation](../../)
-- **Issues**: [GitHub Issues](https://github.com/tpt-millennium/tpt-millennium/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/tpt-millennium/tpt-millennium/discussions)
+- **Issues**: [GitHub Issues](https://github.com/tpt-solutions/tpt-millenium/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/tpt-solutions/tpt-millenium/discussions)

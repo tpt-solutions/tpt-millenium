@@ -1,0 +1,40 @@
+Starting Waring's Problem Analysis
+Power k = 2
+Testing up to n = 50
+
+Computed g(2) ≤ 4 for n ≤ 50
+
+Distribution of terms needed:
+  1 terms: 7 numbers (14.0%)
+  2 terms: 17 numbers (34.0%)
+  3 terms: 19 numbers (38.0%)
+  4 terms: 7 numbers (14.0%)
+
+INTERESTING FINDINGS:
+• Available 2-th powers up to 50: [1, 4, 9, 16, 25, 36, 49]
+  (Largest base: 7, total powers: 7)
+• Theoretical upper bound g(2) ≤ 12 (rough estimate)
+• Numbers requiring maximum 4 terms: [7, 15, 23, 28, 31, 39, 47]
+• Perfect 2-th powers found: [1, 4, 9, 16, 25, 36, 49]
+
+Example representations (optimal decompositions):
+1 = 1^2 (1 terms)
+2 = 1^2 + 1^2 (2 terms)
+3 = 1^2 + 1^2 + 1^2 (3 terms)
+4 = 2^2 (1 terms)
+5 = 1^2 + 2^2 (2 terms)
+6 = 1^2 + 1^2 + 2^2 (3 terms)
+7 = 1^2 + 1^2 + 1^2 + 2^2 (4 terms)
+8 = 2^2 + 2^2 (2 terms)
+9 = 3^2 (1 terms)
+10 = 1^2 + 3^2 (2 terms)
+11 = 1^2 + 1^2 + 3^2 (3 terms)
+12 = 2^2 + 2^2 + 2^2 (3 terms)
+13 = 2^2 + 3^2 (2 terms)
+14 = 1^2 + 2^2 + 3^2 (3 terms)
+15 = 1^2 + 1^2 + 2^2 + 3^2 (4 terms)
+16 = 4^2 (1 terms)
+17 = 1^2 + 4^2 (2 terms)
+18 = 3^2 + 3^2 (2 terms)
+19 = 1^2 + 3^2 + 3^2 (3 terms)
+20 = 2^2 + 4^2 (2 terms)

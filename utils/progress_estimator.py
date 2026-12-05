@@ -6,13 +6,14 @@ Provides tools for estimating computation time and progress for various algorith
 
 import math
 import time
-from typing import Dict, List, Tuple, Optional, Callable
 from dataclasses import dataclass
+from typing import Callable, Dict, List, Optional, Tuple
 
 
 @dataclass
 class ProgressEstimate:
     """Data class for progress estimation results."""
+
     estimated_total_time: float
     estimated_remaining_time: float
     current_progress: float
@@ -39,44 +40,46 @@ class ProgressEstimator:
             Dict containing performance characteristics for various algorithms
         """
         return {
-            'prime_sieve': {
-                'complexity': 'n_log_log_n',
-                'base_time_per_operation': 1e-6,  # seconds
-                'scaling_factor': 1.0
+            "prime_sieve": {
+                "complexity": "n_log_log_n",
+                "base_time_per_operation": 1e-6,  # seconds
+                "scaling_factor": 1.0,
             },
-            'matrix_multiplication': {
-                'complexity': 'n_3',
-                'base_time_per_operation': 1e-9,
-                'scaling_factor': 1.0
+            "matrix_multiplication": {
+                "complexity": "n_3",
+                "base_time_per_operation": 1e-9,
+                "scaling_factor": 1.0,
             },
-            'fft': {
-                'complexity': 'n_log_n',
-                'base_time_per_operation': 1e-7,
-                'scaling_factor': 1.0
+            "fft": {
+                "complexity": "n_log_n",
+                "base_time_per_operation": 1e-7,
+                "scaling_factor": 1.0,
             },
-            'optimization_gradient': {
-                'complexity': 'iterations',
-                'base_time_per_operation': 0.01,
-                'scaling_factor': 1.0
+            "optimization_gradient": {
+                "complexity": "iterations",
+                "base_time_per_operation": 0.01,
+                "scaling_factor": 1.0,
             },
-            'symbolic_computation': {
-                'complexity': 'exponential',
-                'base_time_per_operation': 0.1,
-                'scaling_factor': 2.0
+            "symbolic_computation": {
+                "complexity": "exponential",
+                "base_time_per_operation": 0.1,
+                "scaling_factor": 2.0,
             },
-            'numerical_integration': {
-                'complexity': 'n_2',
-                'base_time_per_operation': 1e-5,
-                'scaling_factor': 1.0
-            }
+            "numerical_integration": {
+                "complexity": "n_2",
+                "base_time_per_operation": 1e-5,
+                "scaling_factor": 1.0,
+            },
         }
 
-    def estimate_progress(self,
-                         algorithm_type: str,
-                         current_step: int,
-                         total_steps: int,
-                         elapsed_time: float,
-                         problem_size: Optional[int] = None) -> ProgressEstimate:
+    def estimate_progress(
+        self,
+        algorithm_type: str,
+        current_step: int,
+        total_steps: int,
+        elapsed_time: float,
+        problem_size: Optional[int] = None,
+    ) -> ProgressEstimate:
         """
         Estimate computation progress and remaining time.
 
@@ -121,10 +124,14 @@ class ProgressEstimator:
         # Combine estimates
         if estimates:
             estimated_total = sum(estimates) / len(estimates)
-            confidence = min(len(estimates) / 3.0, 1.0)  # Higher confidence with more methods
+            confidence = min(
+                len(estimates) / 3.0, 1.0
+            )  # Higher confidence with more methods
         else:
             # Fallback: assume linear progress
-            estimated_total = elapsed_time / current_progress if current_progress > 0 else 0
+            estimated_total = (
+                elapsed_time / current_progress if current_progress > 0 else 0
+            )
             confidence = 0.3
 
         estimated_remaining = max(estimated_total - elapsed_time, 0)
@@ -135,10 +142,12 @@ class ProgressEstimator:
             estimated_remaining_time=estimated_remaining,
             current_progress=current_progress * 100,
             estimated_completion_time=estimated_completion,
-            confidence_level=confidence
+            confidence_level=confidence,
         )
 
-    def _estimate_by_complexity(self, profile: Dict, problem_size: int, total_steps: int) -> float:
+    def _estimate_by_complexity(
+        self, profile: Dict, problem_size: int, total_steps: int
+    ) -> float:
         """
         Estimate time based on algorithmic complexity.
 
@@ -150,21 +159,21 @@ class ProgressEstimator:
         Returns:
             Estimated total time in seconds
         """
-        complexity = profile['complexity']
-        base_time = profile['base_time_per_operation']
-        scaling = profile['scaling_factor']
+        complexity = profile["complexity"]
+        base_time = profile["base_time_per_operation"]
+        scaling = profile["scaling_factor"]
 
-        if complexity == 'n_log_log_n':
+        if complexity == "n_log_log_n":
             operations = problem_size * math.log(math.log(problem_size + 2))
-        elif complexity == 'n_log_n':
+        elif complexity == "n_log_n":
             operations = problem_size * math.log(problem_size + 1)
-        elif complexity == 'n_2':
-            operations = problem_size ** 2
-        elif complexity == 'n_3':
-            operations = problem_size ** 3
-        elif complexity == 'exponential':
+        elif complexity == "n_2":
+            operations = problem_size**2
+        elif complexity == "n_3":
+            operations = problem_size**3
+        elif complexity == "exponential":
             operations = 2 ** min(problem_size, 20)  # Cap exponential growth
-        elif complexity == 'iterations':
+        elif complexity == "iterations":
             operations = total_steps
         else:
             operations = problem_size
@@ -196,6 +205,7 @@ class ProgressEstimator:
         Returns:
             Formatted string with time estimates
         """
+
         def format_time(seconds: float) -> str:
             if seconds < 60:
                 return f"{seconds:.1f}s"
@@ -222,18 +232,23 @@ class ProgressEstimator:
         Returns:
             Recommended chunk size for progress updates
         """
-        if algorithm_type in ['prime_sieve', 'matrix_multiplication']:
+        if algorithm_type in ["prime_sieve", "matrix_multiplication"]:
             # For computationally intensive algorithms, update less frequently
             return max(1, total_size // 100)
-        elif algorithm_type in ['symbolic_computation']:
+        elif algorithm_type in ["symbolic_computation"]:
             # For variable-time algorithms, update more frequently
             return max(1, total_size // 1000)
         else:
             # Default chunk size
             return max(1, total_size // 200)
 
-    def should_update_progress(self, current_step: int, total_steps: int,
-                             last_update_step: int, chunk_size: int) -> bool:
+    def should_update_progress(
+        self,
+        current_step: int,
+        total_steps: int,
+        last_update_step: int,
+        chunk_size: int,
+    ) -> bool:
         """
         Determine if progress should be updated at current step.
 
@@ -276,8 +291,13 @@ class AdaptiveProgressEstimator(ProgressEstimator):
         super().__init__()
         self.performance_history = {}  # Store historical performance data
 
-    def record_performance(self, algorithm_type: str, problem_size: int,
-                          actual_time: float, success: bool = True):
+    def record_performance(
+        self,
+        algorithm_type: str,
+        problem_size: int,
+        actual_time: float,
+        success: bool = True,
+    ):
         """
         Record actual performance for learning.
 
@@ -292,11 +312,9 @@ class AdaptiveProgressEstimator(ProgressEstimator):
         if key not in self.performance_history:
             self.performance_history[key] = []
 
-        self.performance_history[key].append({
-            'time': actual_time,
-            'success': success,
-            'timestamp': time.time()
-        })
+        self.performance_history[key].append(
+            {"time": actual_time, "success": success, "timestamp": time.time()}
+        )
 
         # Keep only recent history (last 10 entries)
         if len(self.performance_history[key]) > 10:
@@ -317,11 +335,11 @@ class AdaptiveProgressEstimator(ProgressEstimator):
 
         if key in self.performance_history:
             history = self.performance_history[key]
-            successful_runs = [entry['time'] for entry in history if entry['success']]
+            successful_runs = [entry["time"] for entry in history if entry["success"]]
 
             if successful_runs:
                 # Use weighted average of recent runs
-                weights = [0.1 * (1.1 ** i) for i in range(len(successful_runs))]
+                weights = [0.1 * (1.1**i) for i in range(len(successful_runs))]
                 weights = [w / sum(weights) for w in weights]
 
                 estimated_time = sum(t * w for t, w in zip(successful_runs, weights))
@@ -332,6 +350,7 @@ class AdaptiveProgressEstimator(ProgressEstimator):
 
 # Global estimator instance
 _progress_estimator = None
+
 
 def get_progress_estimator() -> ProgressEstimator:
     """Get the global progress estimator instance."""
@@ -373,7 +392,7 @@ def format_progress_message(current: int, total: int, elapsed: float) -> str:
         Formatted progress message
     """
     estimator = get_progress_estimator()
-    estimate = estimator.estimate_progress('generic', current, total, elapsed)
+    estimate = estimator.estimate_progress("generic", current, total, elapsed)
     return estimator.format_time_estimate(estimate)
 
 
@@ -384,10 +403,10 @@ if __name__ == "__main__":
 
     # Test different algorithm types
     test_cases = [
-        ('prime_sieve', 100000),
-        ('matrix_multiplication', 100),
-        ('fft', 1024),
-        ('optimization_gradient', 1000),
+        ("prime_sieve", 100000),
+        ("matrix_multiplication", 100),
+        ("fft", 1024),
+        ("optimization_gradient", 1000),
     ]
 
     print("Progress Estimator Test")
@@ -406,10 +425,13 @@ if __name__ == "__main__":
 
         # Simulate computation
         import time as time_module
+
         time_module.sleep(0.01)
 
         # Estimate progress
-        estimate = estimator.estimate_progress('generic', step + 1, total_steps, elapsed)
+        estimate = estimator.estimate_progress(
+            "generic", step + 1, total_steps, elapsed
+        )
         progress_msg = estimator.format_time_estimate(estimate)
 
         if step % 20 == 0:  # Print every 20 steps

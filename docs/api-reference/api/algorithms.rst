@@ -579,7 +579,7 @@ Implementation Notes
 
 - **Separation of Concerns**: Algorithms separated from GUI components
 - **Modular Design**: Easy to swap algorithms for different problems
-- **Extensibility**: Plugin architecture for new algorithms
+- **Extensibility**: Problem registry with optional entry points (see problems/registry.py)
 - **Documentation**: Comprehensive docstrings and examples
 
 **Testing Strategy:**
@@ -632,7 +632,6 @@ References
 
 **Research Papers:**
 
-- **Riemann Zeros**: Odlyzko (1987) - On the distribution of spacings between zeros of the zeta function
 - **Navier-Stokes**: Caffarelli, Kohn, Nirenberg (1982) - Partial regularity of suitable weak solutions
 - **Hodge Conjecture**: Voisin (2002) - Hodge Theory and Complex Algebraic Geometry
 - **P vs NP**: Cook (1971) - The complexity of theorem-proving procedures

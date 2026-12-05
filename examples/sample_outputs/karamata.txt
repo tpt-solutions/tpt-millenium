@@ -1,0 +1,36 @@
+Karamata's Problems - Analytic Number Theory
+=======================================================
+Problem 1
+Max value: 100
+Precision: 20
+
+Problem 1: Prime Number Theorem
+-----------------------------------
+π(x) ~ x/ln(x) as x → ∞
+
+The prime number theorem gives the asymptotic distribution
+of prime numbers. Karamata worked extensively on related
+Tauberian theorems and analytic number theory.
+
+Implementation: Comparison of π(x) with x/ln(x)
+
+Prime Number Theorem Verification:
+
+x        π(x)      x/ln(x)   π(x)/(x/ln(x))
+---------------------------------------------
+8
+8
+
+The ratio π(x)/(x/ln(x)) should approach 1 as x increases.
+This is a consequence of the prime number theorem.
+
+Using the logarithmic integral li(x) for better approximation:
+
+8
+8
+
+Note: The logarithmic integral li(x) provides a better
+approximation than x/ln(x). The prime number theorem
+was proved independently by Hadamard and de la Vallée-Poussin in 1896.
+
+Computation completed in 0.00 seconds

@@ -5,16 +5,29 @@ Algebraic cycle computations on complex projective manifolds.
 """
 
 import math
-import numpy as np
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QSpinBox, QDoubleSpinBox, QTextEdit, QProgressBar, QGroupBox,
-    QCheckBox, QComboBox, QSlider
-)
-from PyQt6.QtCore import QThread, pyqtSignal
 import time
+
+import numpy as np
 import sympy as sp
-from sympy import symbols, Matrix, I, pi, exp, sqrt, Rational
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QSlider,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+from sympy import I, Matrix, Rational, exp, pi, sqrt, symbols
+
+from utils.thread_guard import guard_run
 
 
 class HodgeComputationThread(QThread):
@@ -34,6 +47,7 @@ class HodgeComputationThread(QThread):
         self.is_running = True
         self.start_time = None
 
+    @guard_run
     def run(self):
         """Run the Hodge conjecture computations."""
         self.start_time = time.time()
@@ -62,7 +76,9 @@ class HodgeComputationThread(QThread):
 
             # Generate results
             self.status_updated.emit("Generating computational results...")
-            computation_results = self.generate_results(cycles, cohomology_classes, hodge_analysis)
+            computation_results = self.generate_results(
+                cycles, cohomology_classes, hodge_analysis
+            )
 
             results.extend(computation_results)
 
@@ -107,7 +123,7 @@ class HodgeComputationThread(QThread):
         """Generate a single algebraic cycle."""
         # Create a proper algebraic cycle on projective space P^n
         # Use homogeneous coordinates for projective space
-        variables = symbols(f'x0:{self.manifold_dimension + 1}')
+        variables = symbols(f"x0:{self.manifold_dimension + 1}")
 
         # Determine codimension based on cohomology degree
         codimension = min(self.cohomology_degree, self.manifold_dimension)
@@ -122,17 +138,25 @@ class HodgeComputationThread(QThread):
             cycle_polynomials.append(poly)
         elif index % 4 == 1:
             # Quadratic cycle
-            poly = sum(variables[i] * variables[(i + 1) % len(variables)]
-                      for i in range(len(variables)))
+            poly = sum(
+                variables[i] * variables[(i + 1) % len(variables)]
+                for i in range(len(variables))
+            )
             cycle_polynomials.append(poly)
         elif index % 4 == 2:
             # Cubic cycle
-            poly = variables[0]**3 - variables[1]**3 if len(variables) > 1 else variables[0]**3
+            poly = (
+                variables[0] ** 3 - variables[1] ** 3
+                if len(variables) > 1
+                else variables[0] ** 3
+            )
             cycle_polynomials.append(poly)
         else:
             # Higher degree cycle
             degree = 2 + (index % 3)
-            poly = variables[0]**degree + sum(variables[i] for i in range(1, min(3, len(variables))))
+            poly = variables[0] ** degree + sum(
+                variables[i] for i in range(1, min(3, len(variables)))
+            )
             cycle_polynomials.append(poly)
 
         # For higher codimension, add more equations
@@ -146,11 +170,11 @@ class HodgeComputationThread(QThread):
         degree = self.compute_cycle_degree(cycle_polynomials, variables)
 
         return {
-            'index': index,
-            'codimension': codimension,
-            'polynomials': cycle_polynomials,
-            'degree': degree,
-            'variables': variables
+            "index": index,
+            "codimension": codimension,
+            "polynomials": cycle_polynomials,
+            "degree": degree,
+            "variables": variables,
         }
 
     def compute_cycle_degree(self, polynomials, variables):
@@ -176,11 +200,11 @@ class HodgeComputationThread(QThread):
         max_degree = 0
 
         for term in terms:
-            if hasattr(term, 'as_coefficients_dict'):
+            if hasattr(term, "as_coefficients_dict"):
                 # Handle polynomial terms
                 coeff_dict = term.as_coefficients_dict()
                 for monomial in coeff_dict.keys():
-                    if hasattr(monomial, 'as_powers_dict'):
+                    if hasattr(monomial, "as_powers_dict"):
                         powers = monomial.as_powers_dict()
                         degree = sum(powers.get(var, 0) for var in variables)
                         max_degree = max(max_degree, degree)
@@ -188,7 +212,7 @@ class HodgeComputationThread(QThread):
                 # Handle simple terms
                 if term in variables:
                     max_degree = max(max_degree, 1)
-                elif hasattr(term, 'is_number') and term.is_number:
+                elif hasattr(term, "is_number") and term.is_number:
                     max_degree = max(max_degree, 0)
 
         return max_degree
@@ -211,7 +235,7 @@ class HodgeComputationThread(QThread):
             for var in variables:
                 if remaining_degree > 0:
                     power = np.random.randint(0, min(remaining_degree + 1, 3))
-                    monomial *= var ** power
+                    monomial *= var**power
                     remaining_degree -= power
 
             poly += coeff * monomial
@@ -226,7 +250,9 @@ class HodgeComputationThread(QThread):
             if not self.is_running:
                 break
 
-            self.status_updated.emit(f"Computing cohomology class {i + 1}/{len(cycles)}")
+            self.status_updated.emit(
+                f"Computing cohomology class {i + 1}/{len(cycles)}"
+            )
 
             # Compute the cohomology class (highly simplified)
             coh_class = self.compute_cycle_class(cycle)
@@ -242,8 +268,8 @@ class HodgeComputationThread(QThread):
         # This is a highly simplified computation
         # In reality, this involves intersection theory and Chern classes
 
-        codimension = cycle['codimension']
-        degree = cycle['degree']
+        codimension = cycle["codimension"]
+        degree = cycle["degree"]
 
         # Create a symbolic representation of the cohomology class
         # Using Hodge numbers and Chern classes (simplified)
@@ -258,13 +284,13 @@ class HodgeComputationThread(QThread):
         hodge_filtration = self.compute_hodge_filtration(chern_class, codimension)
 
         return {
-            'cycle_index': cycle['index'],
-            'codimension': codimension,
-            'degree': degree,
-            'hodge_numbers': hodge_numbers,
-            'chern_class': chern_class,
-            'hodge_filtration': hodge_filtration,
-            'is_algebraic': self.check_algebraic_property(hodge_filtration)
+            "cycle_index": cycle["index"],
+            "codimension": codimension,
+            "degree": degree,
+            "hodge_numbers": hodge_numbers,
+            "chern_class": chern_class,
+            "hodge_filtration": hodge_filtration,
+            "is_algebraic": self.check_algebraic_property(hodge_filtration),
         }
 
     def compute_hodge_numbers(self, n):
@@ -285,8 +311,8 @@ class HodgeComputationThread(QThread):
         # Chern classes are characteristic classes of vector bundles
         # For algebraic cycles, we can compute them using adjunction formula
 
-        codimension = cycle['codimension']
-        degree = cycle['degree']
+        codimension = cycle["codimension"]
+        degree = cycle["degree"]
 
         chern_class = {}
 
@@ -300,20 +326,20 @@ class HodgeComputationThread(QThread):
 
         if codimension == 1:
             # Single hypersurface
-            chern_class['c1'] = c1
+            chern_class["c1"] = c1
         elif codimension == 2:
             # Complete intersection of two hypersurfaces
             # c1 = d1*H + d2*H = (d1 + d2)*H
             # c2 = d1*d2 * H^2
-            chern_class['c1'] = c1
-            chern_class['c2'] = degree  # For degree product
+            chern_class["c1"] = c1
+            chern_class["c2"] = degree  # For degree product
         elif codimension >= 3:
             # Higher codimension complete intersections
-            chern_class['c1'] = c1
+            chern_class["c1"] = c1
             # For simplicity, compute higher Chern classes based on degree
             for k in range(2, min(codimension + 1, 4)):
                 # Chern classes for complete intersections follow specific patterns
-                chern_class[f'c{k}'] = degree // k if degree > k else 1
+                chern_class[f"c{k}"] = degree // k if degree > k else 1
 
         return chern_class
 
@@ -330,7 +356,7 @@ class HodgeComputationThread(QThread):
                 # Assign cohomology to Hodge components
                 if p + q == codimension:
                     # Use Chern class information to determine Hodge type
-                    filtration[(p, q)] = chern_class.get('c1', 1) * (1 if p == q else 0)
+                    filtration[(p, q)] = chern_class.get("c1", 1) * (1 if p == q else 0)
                 else:
                     filtration[(p, q)] = 0
 
@@ -362,7 +388,9 @@ class HodgeComputationThread(QThread):
 
         # 2. For the Hodge conjecture, we check if the class is in the
         # algebraic part of the cohomology (simplified check)
-        diagonal_components = sum(val for (p, q), val in hodge_filtration.items() if p == q)
+        diagonal_components = sum(
+            val for (p, q), val in hodge_filtration.items() if p == q
+        )
 
         # Algebraic cycles should have rational Hodge components
         # For our generated cycles, we assume they are algebraic
@@ -373,7 +401,7 @@ class HodgeComputationThread(QThread):
         analysis = []
 
         # Count algebraic vs non-algebraic classes
-        algebraic_count = sum(1 for cls in cohomology_classes if cls['is_algebraic'])
+        algebraic_count = sum(1 for cls in cohomology_classes if cls["is_algebraic"])
         total_count = len(cohomology_classes)
         non_algebraic_count = total_count - algebraic_count
 
@@ -386,32 +414,42 @@ class HodgeComputationThread(QThread):
         if total_count > 0:
             algebraic_percentage = (algebraic_count / total_count) * 100
             if non_algebraic_count > 0:
-                analysis.append(f"Algebraic percentage: *** {algebraic_percentage:.1f}% - NON-ALGEBRAIC CLASSES FOUND! ***")
-                analysis.append("*** POTENTIAL HODGE CONJECTURE COUNTEREXAMPLES DETECTED ***")
+                analysis.append(
+                    f"Algebraic percentage: *** {algebraic_percentage:.1f}% - NON-ALGEBRAIC CLASSES FOUND! ***"
+                )
+                analysis.append(
+                    "*** POTENTIAL HODGE CONJECTURE COUNTEREXAMPLES DETECTED ***"
+                )
             else:
                 analysis.append(f"Algebraic percentage: {algebraic_percentage:.1f}% ✓")
 
         # Analyze by cohomology degree
         degree_analysis = {}
         for cls in cohomology_classes:
-            deg = cls['codimension']
+            deg = cls["codimension"]
             if deg not in degree_analysis:
-                degree_analysis[deg] = {'total': 0, 'algebraic': 0}
-            degree_analysis[deg]['total'] += 1
-            if cls['is_algebraic']:
-                degree_analysis[deg]['algebraic'] += 1
+                degree_analysis[deg] = {"total": 0, "algebraic": 0}
+            degree_analysis[deg]["total"] += 1
+            if cls["is_algebraic"]:
+                degree_analysis[deg]["algebraic"] += 1
 
         analysis.append("")
         analysis.append("Analysis by Cohomology Degree:")
         analysis.append("-" * 30)
         for deg in sorted(degree_analysis.keys()):
             data = degree_analysis[deg]
-            percentage = (data['algebraic'] / data['total'] * 100) if data['total'] > 0 else 0
-            non_alg_in_degree = data['total'] - data['algebraic']
+            percentage = (
+                (data["algebraic"] / data["total"] * 100) if data["total"] > 0 else 0
+            )
+            non_alg_in_degree = data["total"] - data["algebraic"]
             if non_alg_in_degree > 0:
-                analysis.append(f"Degree {deg}: *** {data['algebraic']}/{data['total']} algebraic ({percentage:.1f}%) - {non_alg_in_degree} NON-ALGEBRAIC! ***")
+                analysis.append(
+                    f"Degree {deg}: *** {data['algebraic']}/{data['total']} algebraic ({percentage:.1f}%) - {non_alg_in_degree} NON-ALGEBRAIC! ***"
+                )
             else:
-                analysis.append(f"Degree {deg}: {data['algebraic']}/{data['total']} algebraic ({percentage:.1f}%) ✓")
+                analysis.append(
+                    f"Degree {deg}: {data['algebraic']}/{data['total']} algebraic ({percentage:.1f}%) ✓"
+                )
 
         # Additional interesting statistics
         analysis.append("")
@@ -419,23 +457,35 @@ class HodgeComputationThread(QThread):
         analysis.append("-" * 20)
 
         # High degree cycles
-        high_degree_cycles = sum(1 for cycle in cycles if cycle['degree'] >= 5)
+        high_degree_cycles = sum(1 for cycle in cycles if cycle["degree"] >= 5)
         if high_degree_cycles > 0:
-            analysis.append(f"*** High-degree cycles (≥5): {high_degree_cycles}/{total_count} ***")
+            analysis.append(
+                f"*** High-degree cycles (≥5): {high_degree_cycles}/{total_count} ***"
+            )
 
         # Cycles with multiple Chern classes
-        multi_chern_cycles = sum(1 for cls in cohomology_classes if len(cls['chern_class']) > 1)
+        multi_chern_cycles = sum(
+            1 for cls in cohomology_classes if len(cls["chern_class"]) > 1
+        )
         if multi_chern_cycles > 0:
-            analysis.append(f"*** Cycles with multiple Chern classes: {multi_chern_cycles}/{total_count} ***")
+            analysis.append(
+                f"*** Cycles with multiple Chern classes: {multi_chern_cycles}/{total_count} ***"
+            )
 
         # Overall assessment
         analysis.append("")
         analysis.append("Overall Assessment:")
         analysis.append("-" * 18)
         if non_algebraic_count > 0:
-            analysis.append("🚨 CRITICAL FINDING: Non-algebraic cohomology classes detected!")
-            analysis.append("   This could represent a counterexample to the Hodge conjecture!")
-            analysis.append("   These results warrant further mathematical investigation.")
+            analysis.append(
+                "🚨 CRITICAL FINDING: Non-algebraic cohomology classes detected!"
+            )
+            analysis.append(
+                "   This could represent a counterexample to the Hodge conjecture!"
+            )
+            analysis.append(
+                "   These results warrant further mathematical investigation."
+            )
         elif algebraic_percentage >= 95.0:
             analysis.append("✓ Strong evidence supporting the Hodge conjecture")
             analysis.append("   All cohomology classes appear to be algebraic.")
@@ -465,44 +515,57 @@ class HodgeComputationThread(QThread):
             interesting_reasons = []
 
             # Check for non-algebraic cycles (MAJOR finding!)
-            if not coh_class['is_algebraic']:
+            if not coh_class["is_algebraic"]:
                 cycle_results.append(f"  Codimension: {cycle['codimension']}")
                 cycle_results.append(f"  Degree: {cycle['degree']}")
-                cycle_results.append(f"  Algebraic: {'*** NO - POTENTIAL COUNTEREXAMPLE! ***'}")
+                cycle_results.append(
+                    f"  Algebraic: {'*** NO - POTENTIAL COUNTEREXAMPLE! ***'}"
+                )
                 is_interesting = True
-                interesting_reasons.append("Non-algebraic cycle (potential Hodge conjecture counterexample)")
+                interesting_reasons.append(
+                    "Non-algebraic cycle (potential Hodge conjecture counterexample)"
+                )
             else:
                 cycle_results.append(f"  Codimension: {cycle['codimension']}")
                 cycle_results.append(f"  Degree: {cycle['degree']}")
-                cycle_results.append(f"  Algebraic: {'Yes' if coh_class['is_algebraic'] else 'No'}")
+                cycle_results.append(
+                    f"  Algebraic: {'Yes' if coh_class['is_algebraic'] else 'No'}"
+                )
 
             # Highlight high-degree cycles
-            if cycle['degree'] >= 5:
+            if cycle["degree"] >= 5:
                 cycle_results[2] = f"  Degree: *** {cycle['degree']} (High degree!) ***"
                 if not is_interesting:
                     is_interesting = True
-                    interesting_reasons.append(f"High degree cycle (degree {cycle['degree']})")
+                    interesting_reasons.append(
+                        f"High degree cycle (degree {cycle['degree']})"
+                    )
 
             # Highlight cycles with multiple Chern classes
-            chern_classes = coh_class['chern_class']
+            chern_classes = coh_class["chern_class"]
             if len(chern_classes) > 1:
-                c1_value = chern_classes.get('c1', 'N/A')
+                c1_value = chern_classes.get("c1", "N/A")
                 cycle_results.append(f"  Chern class c1: {c1_value}")
                 for k in range(2, len(chern_classes) + 1):
-                    if f'c{k}' in chern_classes:
-                        cycle_results.append(f"  Chern class c{k}: *** {chern_classes[f'c{k}']} (Higher Chern class!) ***")
+                    if f"c{k}" in chern_classes:
+                        cycle_results.append(
+                            f"  Chern class c{k}: *** {chern_classes[f'c{k}']} (Higher Chern class!) ***"
+                        )
                         if not is_interesting:
                             is_interesting = True
-                            interesting_reasons.append(f"Multiple Chern classes (up to c{k})")
+                            interesting_reasons.append(
+                                f"Multiple Chern classes (up to c{k})"
+                            )
             else:
-                cycle_results.append(f"  Chern class c1: {coh_class['chern_class'].get('c1', 'N/A')}")
+                cycle_results.append(
+                    f"  Chern class c1: {coh_class['chern_class'].get('c1', 'N/A')}"
+                )
 
             # Mark as interesting if found
             if is_interesting:
-                interesting_findings.append({
-                    'cycle': i + 1,
-                    'reasons': interesting_reasons
-                })
+                interesting_findings.append(
+                    {"cycle": i + 1, "reasons": interesting_reasons}
+                )
                 # Add visual marker
                 cycle_results.insert(0, f"*** INTERESTING CYCLE {i + 1} ***")
                 cycle_results.append("  *** END INTERESTING CYCLE ***")
@@ -515,13 +578,17 @@ class HodgeComputationThread(QThread):
             results.append("🚨 INTERESTING FINDINGS SUMMARY:")
             results.append("=" * 35)
             for finding in interesting_findings:
-                results.append(f"• Cycle {finding['cycle']}: {', '.join(finding['reasons'])}")
+                results.append(
+                    f"• Cycle {finding['cycle']}: {', '.join(finding['reasons'])}"
+                )
             results.append("")
 
         # Hodge numbers
         results.append("Hodge Numbers (for P^{}):".format(self.manifold_dimension))
         results.append("-" * 25)
-        hodge_nums = cohomology_classes[0]['hodge_numbers'] if cohomology_classes else {}
+        hodge_nums = (
+            cohomology_classes[0]["hodge_numbers"] if cohomology_classes else {}
+        )
         for (p, q), val in sorted(hodge_nums.items()):
             if val > 0:
                 results.append(f"h^{{{p},{q}}} = {val}")
@@ -590,7 +657,8 @@ class HodgeConjectureWidget(QWidget):
             "This computes algebraic cycles and their associated cohomology classes on projective manifolds."
         )
         description.setWordWrap(True)
-        description.setStyleSheet("background-color: #f5f5dc; padding: 10px; border: 1px solid #ddd;")
+        description.setObjectName("problemDescription")
+        description.setProperty("tint", "hodge")
         layout.addWidget(description)
 
         # Parameters group
@@ -677,7 +745,9 @@ class HodgeConjectureWidget(QWidget):
             if manifold_dimension < 1:
                 raise ValueError("Manifold dimension must be at least 1")
             if cohomology_degree < 1 or cohomology_degree > manifold_dimension:
-                raise ValueError("Cohomology degree must be between 1 and manifold dimension")
+                raise ValueError(
+                    "Cohomology degree must be between 1 and manifold dimension"
+                )
             if num_cycles < 1:
                 raise ValueError("Number of cycles must be at least 1")
             if num_cycles > 50:
@@ -686,7 +756,11 @@ class HodgeConjectureWidget(QWidget):
                 raise ValueError("Precision too low (min: 10)")
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -717,13 +791,13 @@ class HodgeConjectureWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': 'Hodge Conjecture',
-            'manifold_dimension': self.dimension_input.value(),
-            'cohomology_degree': self.degree_input.value(),
-            'num_cycles': self.cycles_input.value(),
-            'precision': self.precision_input.value(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": "Hodge Conjecture",
+            "manifold_dimension": self.dimension_input.value(),
+            "cohomology_degree": self.degree_input.value(),
+            "num_cycles": self.cycles_input.value(),
+            "precision": self.precision_input.value(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):
@@ -733,19 +807,19 @@ class HodgeConjectureWidget(QWidget):
     def get_parameters(self):
         """Get current parameter values."""
         return {
-            'manifold_dimension': self.dimension_input.value(),
-            'cohomology_degree': self.degree_input.value(),
-            'num_cycles': self.cycles_input.value(),
-            'precision': self.precision_input.value()
+            "manifold_dimension": self.dimension_input.value(),
+            "cohomology_degree": self.degree_input.value(),
+            "num_cycles": self.cycles_input.value(),
+            "precision": self.precision_input.value(),
         }
 
     def set_parameters(self, parameters):
         """Set parameter values from saved data."""
-        if 'manifold_dimension' in parameters:
-            self.dimension_input.setValue(parameters['manifold_dimension'])
-        if 'cohomology_degree' in parameters:
-            self.degree_input.setValue(parameters['cohomology_degree'])
-        if 'num_cycles' in parameters:
-            self.cycles_input.setValue(parameters['num_cycles'])
-        if 'precision' in parameters:
-            self.precision_input.setValue(parameters['precision'])
+        if "manifold_dimension" in parameters:
+            self.dimension_input.setValue(parameters["manifold_dimension"])
+        if "cohomology_degree" in parameters:
+            self.degree_input.setValue(parameters["cohomology_degree"])
+        if "num_cycles" in parameters:
+            self.cycles_input.setValue(parameters["num_cycles"])
+        if "precision" in parameters:
+            self.precision_input.setValue(parameters["precision"])

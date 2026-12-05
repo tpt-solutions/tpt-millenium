@@ -174,3 +174,6 @@ docs/source/_build/
 *.temp
 .cache/
 TODO.md
+
+# Sphinx build output (rebuilt by CI)
+docs/api-reference/_build/

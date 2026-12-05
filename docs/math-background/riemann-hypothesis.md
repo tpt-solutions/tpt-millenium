@@ -65,7 +65,9 @@ These are not considered in the Riemann Hypothesis.
 
 ### Zero Detection Methods
 
-#### 1. Odlyzko-Schönhage Algorithm
+#### 1. Gram-Point Search with Direct Zeta Evaluation
+
+The implementation in `problems/riemann_zeros.py` evaluates zeta directly with `mpmath.zeta`. The sketch below shows the search idea.
 ```python
 # Main algorithm for zero verification
 def verify_zeros_on_critical_line(start_height, num_zeros):
@@ -160,7 +162,7 @@ def adaptive_precision_verification(zero_location):
 ## 📊 Complexity Analysis
 
 ### Computational Complexity
-- **Zeta function evaluation**: O(log²|t|) for |t| large using Riemann-Siegel formula
+- **Zeta function evaluation**: performed by `mpmath.zeta` at the configured precision (complexity not benchmarked here)
 - **Zero search**: O(log |t|) per zero using Gram point optimization
 - **Verification**: O(precision²) for high-precision arithmetic
 - **Total complexity**: O(N log² T) for verifying N zeros up to height T
@@ -314,8 +316,6 @@ def analyze_zero_gaps(zeros, height):
 - Selberg, A. (1942). "On the zeros of the Riemann zeta-function"
 
 ### Computational Methods
-- Odlyzko, A.M. (1987). "On the distribution of spacings between zeros of the zeta function"
-- Schönhage, A. (1971). "On the product of the primes"
 
 ### Recent Research
 - Gourdon, X. (2004). "The 10^13 first zeros of the Riemann zeta function"

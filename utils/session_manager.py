@@ -6,9 +6,11 @@ Provides save/load functionality for computation sessions and results.
 
 import json
 import os
-from pathlib import Path
 from datetime import datetime
-from typing import Dict, List, Any, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from version import __version__
 
 
 class SessionManager:
@@ -24,7 +26,9 @@ class SessionManager:
         self.sessions_dir = Path(sessions_dir)
         self.sessions_dir.mkdir(exist_ok=True)
 
-    def save_session(self, session_data: Dict[str, Any], session_name: Optional[str] = None) -> str:
+    def save_session(
+        self, session_data: Dict[str, Any], session_name: Optional[str] = None
+    ) -> str:
         """
         Save a computation session to disk.
 
@@ -39,17 +43,28 @@ class SessionManager:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             session_name = f"session_{timestamp}"
 
+        # Every session carries the same run fields, even if the caller
+        # built the dict by hand (12.15).
+        parameters = session_data.get("parameters") or {}
+        session_data.setdefault("problem", "Unknown")
+        session_data.setdefault("parameters", parameters)
+        session_data.setdefault("timestamp", datetime.now().isoformat())
+        session_data.setdefault("software_version", __version__)
+        session_data.setdefault(
+            "precision", parameters.get("precision", "not specified")
+        )
+
         # Add metadata
-        session_data['_metadata'] = {
-            'saved_at': datetime.now().isoformat(),
-            'session_name': session_name,
-            'version': '1.0.0'
+        session_data["_metadata"] = {
+            "saved_at": datetime.now().isoformat(),
+            "session_name": session_name,
+            "version": __version__,
         }
 
         session_file = self.sessions_dir / f"{session_name}.json"
 
         try:
-            with open(session_file, 'w') as f:
+            with open(session_file, "w") as f:
                 json.dump(session_data, f, indent=2, default=str)
 
             print(f"Session saved: {session_file}")
@@ -75,7 +90,7 @@ class SessionManager:
             raise FileNotFoundError(f"Session file not found: {session_file}")
 
         try:
-            with open(session_path, 'r') as f:
+            with open(session_path, "r") as f:
                 session_data = json.load(f)
 
             print(f"Session loaded: {session_file}")
@@ -96,18 +111,20 @@ class SessionManager:
 
         for session_file in self.sessions_dir.glob("*.json"):
             try:
-                with open(session_file, 'r') as f:
+                with open(session_file, "r") as f:
                     data = json.load(f)
 
-                metadata = data.get('_metadata', {})
-                sessions.append({
-                    'filename': session_file.name,
-                    'filepath': str(session_file),
-                    'name': metadata.get('session_name', session_file.stem),
-                    'saved_at': metadata.get('saved_at', 'Unknown'),
-                    'version': metadata.get('version', 'Unknown'),
-                    'size': session_file.stat().st_size
-                })
+                metadata = data.get("_metadata", {})
+                sessions.append(
+                    {
+                        "filename": session_file.name,
+                        "filepath": str(session_file),
+                        "name": metadata.get("session_name", session_file.stem),
+                        "saved_at": metadata.get("saved_at", "Unknown"),
+                        "version": metadata.get("version", "Unknown"),
+                        "size": session_file.stat().st_size,
+                    }
+                )
 
             except Exception as e:
                 # Skip corrupted session files
@@ -115,7 +132,7 @@ class SessionManager:
                 continue
 
         # Sort by modification time (newest first)
-        sessions.sort(key=lambda x: x.get('saved_at', ''), reverse=True)
+        sessions.sort(key=lambda x: x.get("saved_at", ""), reverse=True)
         return sessions
 
     def delete_session(self, session_file: str) -> bool:
@@ -143,8 +160,12 @@ class SessionManager:
             print(f"Failed to delete session: {e}")
             return False
 
-    def create_session_data(self, problem_name: str, parameters: Dict[str, Any],
-                          results: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def create_session_data(
+        self,
+        problem_name: str,
+        parameters: Dict[str, Any],
+        results: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
         """
         Create a standardized session data structure.
 
@@ -157,13 +178,15 @@ class SessionManager:
             dict: Standardized session data
         """
         session_data = {
-            'problem': problem_name,
-            'parameters': parameters,
-            'timestamp': datetime.now().isoformat()
+            "problem": problem_name,
+            "parameters": parameters,
+            "timestamp": datetime.now().isoformat(),
+            "software_version": __version__,
+            "precision": parameters.get("precision", "not specified"),
         }
 
         if results:
-            session_data['results'] = results
+            session_data["results"] = results
 
         return session_data
 
@@ -176,11 +199,11 @@ class SessionManager:
             output_file (str): Output file path
         """
         try:
-            with open(output_file, 'w') as f:
+            with open(output_file, "w") as f:
                 f.write("TPT Millennium Session Summary\n")
                 f.write("=" * 40 + "\n\n")
 
-                metadata = session_data.get('_metadata', {})
+                metadata = session_data.get("_metadata", {})
                 f.write(f"Session Name: {metadata.get('session_name', 'Unknown')}\n")
                 f.write(f"Saved At: {metadata.get('saved_at', 'Unknown')}\n")
                 f.write(f"Version: {metadata.get('version', 'Unknown')}\n\n")
@@ -189,11 +212,11 @@ class SessionManager:
                 f.write(f"Timestamp: {session_data.get('timestamp', 'Unknown')}\n\n")
 
                 f.write("Parameters:\n")
-                parameters = session_data.get('parameters', {})
+                parameters = session_data.get("parameters", {})
                 for key, value in parameters.items():
                     f.write(f"  {key}: {value}\n")
 
-                results = session_data.get('results')
+                results = session_data.get("results")
                 if results:
                     f.write("\nResults Summary:\n")
                     # Add basic result summary logic here
@@ -209,6 +232,7 @@ class SessionManager:
 # Global session manager instance
 _session_manager = None
 
+
 def get_session_manager():
     """Get the global session manager instance."""
     global _session_manager
@@ -216,15 +240,20 @@ def get_session_manager():
         _session_manager = SessionManager()
     return _session_manager
 
-def save_session(session_data: Dict[str, Any], session_name: Optional[str] = None) -> str:
+
+def save_session(
+    session_data: Dict[str, Any], session_name: Optional[str] = None
+) -> str:
     """Convenience function to save a session."""
     manager = get_session_manager()
     return manager.save_session(session_data, session_name)
+
 
 def load_session(session_file: str) -> Dict[str, Any]:
     """Convenience function to load a session."""
     manager = get_session_manager()
     return manager.load_session(session_file)
+
 
 def list_sessions() -> List[Dict[str, Any]]:
     """Convenience function to list sessions."""
@@ -240,7 +269,7 @@ if __name__ == "__main__":
     test_session = manager.create_session_data(
         problem_name="Riemann Hypothesis",
         parameters={"height": 1000000, "zeros": 10, "precision": 30},
-        results={"verified_zeros": 8, "computation_time": 2.5}
+        results={"verified_zeros": 8, "computation_time": 2.5},
     )
 
     # Save session

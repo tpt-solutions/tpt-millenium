@@ -4,13 +4,14 @@ Performance Benchmarking Script for TPT Millennium
 Tests computation times and performance across all implemented problems.
 """
 
-import time
-import sys
 import os
+import sys
+import time
 from pathlib import Path
 
 # Add current directory to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 
 def benchmark_riemann_zeros():
     """Benchmark Riemann hypothesis zero verification."""
@@ -19,9 +20,24 @@ def benchmark_riemann_zeros():
     from problems.riemann_zeros import RiemannComputationThread
 
     test_cases = [
-        {"start_height": 1000000, "num_zeros": 10, "precision": 30, "desc": "Small (1M height, 10 zeros)"},
-        {"start_height": 10000000, "num_zeros": 25, "precision": 40, "desc": "Medium (10M height, 25 zeros)"},
-        {"start_height": 50000000, "num_zeros": 50, "precision": 50, "desc": "Large (50M height, 50 zeros)"},
+        {
+            "start_height": 1000000,
+            "num_zeros": 10,
+            "precision": 30,
+            "desc": "Small (1M height, 10 zeros)",
+        },
+        {
+            "start_height": 10000000,
+            "num_zeros": 25,
+            "precision": 40,
+            "desc": "Medium (10M height, 25 zeros)",
+        },
+        {
+            "start_height": 50000000,
+            "num_zeros": 50,
+            "precision": 50,
+            "desc": "Large (50M height, 50 zeros)",
+        },
     ]
 
     results = []
@@ -38,17 +54,22 @@ def benchmark_riemann_zeros():
         end_time = time.time()
 
         computation_time = end_time - start_time
-        results.append({
-            "problem": "Riemann Hypothesis",
-            "case": case["desc"],
-            "time": computation_time,
-            "zeros_per_second": case["num_zeros"] / computation_time if computation_time > 0 else 0
-        })
+        results.append(
+            {
+                "problem": "Riemann Hypothesis",
+                "case": case["desc"],
+                "time": computation_time,
+                "zeros_per_second": (
+                    case["num_zeros"] / computation_time if computation_time > 0 else 0
+                ),
+            }
+        )
 
         print(".2f")
         print(f"    Zeros/second: {results[-1]['zeros_per_second']:.2f}")
 
     return results
+
 
 def benchmark_bsd_conjecture():
     """Benchmark BSD conjecture analysis."""
@@ -57,9 +78,24 @@ def benchmark_bsd_conjecture():
     from problems.bsd_conjecture import BSDComputationThread
 
     test_cases = [
-        {"curve_type": "General", "start_conductor": 11, "num_curves": 10, "desc": "Small (10 curves)"},
-        {"curve_type": "Rank 0", "start_conductor": 11, "num_curves": 25, "desc": "Medium (25 rank 0 curves)"},
-        {"curve_type": "General", "start_conductor": 11, "num_curves": 50, "desc": "Large (50 curves)"},
+        {
+            "curve_type": "General",
+            "start_conductor": 11,
+            "num_curves": 10,
+            "desc": "Small (10 curves)",
+        },
+        {
+            "curve_type": "Rank 0",
+            "start_conductor": 11,
+            "num_curves": 25,
+            "desc": "Medium (25 rank 0 curves)",
+        },
+        {
+            "curve_type": "General",
+            "start_conductor": 11,
+            "num_curves": 50,
+            "desc": "Large (50 curves)",
+        },
     ]
 
     results = []
@@ -76,17 +112,22 @@ def benchmark_bsd_conjecture():
         end_time = time.time()
 
         computation_time = end_time - start_time
-        results.append({
-            "problem": "BSD Conjecture",
-            "case": case["desc"],
-            "time": computation_time,
-            "curves_per_second": case["num_curves"] / computation_time if computation_time > 0 else 0
-        })
+        results.append(
+            {
+                "problem": "BSD Conjecture",
+                "case": case["desc"],
+                "time": computation_time,
+                "curves_per_second": (
+                    case["num_curves"] / computation_time if computation_time > 0 else 0
+                ),
+            }
+        )
 
         print(".2f")
         print(f"    Curves/second: {results[-1]['curves_per_second']:.2f}")
 
     return results
+
 
 def benchmark_waring_problem():
     """Benchmark Waring's problem computation."""
@@ -114,17 +155,22 @@ def benchmark_waring_problem():
         end_time = time.time()
 
         computation_time = end_time - start_time
-        results.append({
-            "problem": "Waring's Problem",
-            "case": case["desc"],
-            "time": computation_time,
-            "numbers_per_second": case["max_n"] / computation_time if computation_time > 0 else 0
-        })
+        results.append(
+            {
+                "problem": "Waring's Problem",
+                "case": case["desc"],
+                "time": computation_time,
+                "numbers_per_second": (
+                    case["max_n"] / computation_time if computation_time > 0 else 0
+                ),
+            }
+        )
 
         print(".2f")
         print(f"    Numbers/second: {results[-1]['numbers_per_second']:.2f}")
 
     return results
+
 
 def benchmark_p_vs_np():
     """Benchmark P vs NP analysis."""
@@ -133,9 +179,24 @@ def benchmark_p_vs_np():
     from problems.p_vs_np import PvsNPComputationThread
 
     test_cases = [
-        {"analysis_type": "Reduction Verification", "problem_size": 10, "iterations": 10, "desc": "Small reduction test"},
-        {"analysis_type": "Complexity Separation", "problem_size": 25, "iterations": 25, "desc": "Medium separation test"},
-        {"analysis_type": "Randomized Testing", "problem_size": 50, "iterations": 50, "desc": "Large randomized test"},
+        {
+            "analysis_type": "Reduction Verification",
+            "problem_size": 10,
+            "iterations": 10,
+            "desc": "Small reduction test",
+        },
+        {
+            "analysis_type": "Complexity Separation",
+            "problem_size": 25,
+            "iterations": 25,
+            "desc": "Medium separation test",
+        },
+        {
+            "analysis_type": "Randomized Testing",
+            "problem_size": 50,
+            "iterations": 50,
+            "desc": "Large randomized test",
+        },
     ]
 
     results = []
@@ -152,17 +213,22 @@ def benchmark_p_vs_np():
         end_time = time.time()
 
         computation_time = end_time - start_time
-        results.append({
-            "problem": "P vs NP",
-            "case": case["desc"],
-            "time": computation_time,
-            "operations_per_second": case["iterations"] / computation_time if computation_time > 0 else 0
-        })
+        results.append(
+            {
+                "problem": "P vs NP",
+                "case": case["desc"],
+                "time": computation_time,
+                "operations_per_second": (
+                    case["iterations"] / computation_time if computation_time > 0 else 0
+                ),
+            }
+        )
 
         print(".2f")
         print(f"    Operations/second: {results[-1]['operations_per_second']:.2f}")
 
     return results
+
 
 def run_full_benchmark():
     """Run comprehensive performance benchmarking."""
@@ -196,9 +262,7 @@ def run_full_benchmark():
         print("-" * 60)
 
         for result in all_results:
-            print("30"
-                  "6.2f"
-                  "10.2f")
+            print("30" "6.2f" "10.2f")
 
         print("\n" + "=" * 60)
         print("✅ Benchmarking complete!")
@@ -217,10 +281,11 @@ def run_full_benchmark():
         print(f"❌ Benchmarking failed with error: {e}")
         return False
 
+
 def save_benchmark_results(results, filename="benchmark_results.txt"):
     """Save benchmark results to file."""
     try:
-        with open(filename, 'w') as f:
+        with open(filename, "w") as f:
             f.write("TPT Millennium Performance Benchmark Results\n")
             f.write("=" * 50 + "\n")
             f.write(f"Generated: {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n")
@@ -245,6 +310,7 @@ def save_benchmark_results(results, filename="benchmark_results.txt"):
     except Exception as e:
         print(f"❌ Failed to save results: {e}")
         return False
+
 
 if __name__ == "__main__":
     print("Starting TPT Millennium Performance Benchmarking...")

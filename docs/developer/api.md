@@ -77,6 +77,6 @@ widget = WaringProblemWidget()
 
 ## 🆘 Need Help?
 
-- [GitHub Issues](https://github.com/tpt-millennium/tpt-millennium/issues) - Report bugs
-- [Discussions](https://github.com/tpt-millennium/tpt-millennium/discussions) - Ask questions
+- [GitHub Issues](https://github.com/tpt-solutions/tpt-millenium/issues) - Report bugs
+- [Discussions](https://github.com/tpt-solutions/tpt-millenium/discussions) - Ask questions
 - [User Manual](../../USER_MANUAL.md) - Detailed usage instructions

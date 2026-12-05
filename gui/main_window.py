@@ -2,34 +2,53 @@
 Main window for TPT Millennium application.
 """
 
-from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QTabWidget,
-    QSplitter, QTextEdit, QProgressBar, QLabel, QPushButton,
-    QStatusBar, QMenuBar, QMenu, QMessageBox, QFrame
-)
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
-from PyQt6.QtGui import QAction, QFont
 import time
 
-from problems.riemann_zeros import RiemannZerosWidget
-from problems.bsd_conjecture import BSDConjectureWidget
-from problems.waring_problem import WaringProblemWidget
-from problems.p_vs_np import PvsNPWidget
-from problems.yang_mills import YangMillsWidget
-from problems.navier_stokes import NavierStokesWidget
-from problems.hodge_conjecture import HodgeConjectureWidget
-from problems.hilbert_16th import Hilbert16thWidget
-from problems.smale_problems import SmaleProblemsWidget
-from problems.landau_problems import LandauProblemsWidget
-from problems.karamata_problems import KaramataProblemsWidget
-from utils.result_exporter import ResultExporter
-from utils.error_logger import get_logger, log_computation_start, log_computation_end, log_computation_error, log_export, log_user_action
-from utils.session_manager import get_session_manager, save_session, load_session, list_sessions
-from utils.computation_history import (
-    get_computation_history, add_computation_entry,
-    get_computation_recovery, list_recoverable_computations
+from PyQt6.QtCore import Qt, QThread, pyqtSignal
+from PyQt6.QtGui import QAction, QFont
+from PyQt6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QMenu,
+    QMenuBar,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QSplitter,
+    QStatusBar,
+    QTabWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
-from utils.theme_manager import get_theme_manager, apply_theme_to_widget
+
+from problems.registry import get_problem_specs
+from utils.computation_history import (
+    add_computation_entry,
+    get_computation_history,
+    get_computation_recovery,
+    list_recoverable_computations,
+)
+from utils.error_logger import (
+    get_logger,
+    log_computation_end,
+    log_computation_error,
+    log_computation_start,
+    log_error,
+    log_export,
+    log_user_action,
+)
+from utils.result_exporter import ResultExporter
+from utils.session_manager import (
+    get_session_manager,
+    list_sessions,
+    load_session,
+    save_session,
+)
+from utils.theme_manager import apply_theme_to_widget, get_theme_manager
+from version import __version__
 
 
 class MainWindow(QMainWindow):
@@ -40,7 +59,7 @@ class MainWindow(QMainWindow):
         # Initialize logger
         self.logger = get_logger()
         self.logger.log_system_info()
-        log_user_action("Application started", "TPT Millennium v1.0.0")
+        log_user_action("Application started", f"TPT Millennium v{__version__}")
 
         self.result_exporter = ResultExporter()
         self.init_ui()
@@ -64,30 +83,18 @@ class MainWindow(QMainWindow):
         self.problem_tabs = QTabWidget()
         self.problem_tabs.setMinimumWidth(400)
 
-        # Add problem widgets
-        self.riemann_tab = RiemannZerosWidget()
-        self.bsd_tab = BSDConjectureWidget()
-        self.waring_tab = WaringProblemWidget()
-        self.pvsnp_tab = PvsNPWidget()
-        self.yang_mills_tab = YangMillsWidget()
-        self.navier_stokes_tab = NavierStokesWidget()
-        self.hodge_tab = HodgeConjectureWidget()
-        self.hilbert_tab = Hilbert16thWidget()
-        self.smale_tab = SmaleProblemsWidget()
-        self.landau_tab = LandauProblemsWidget()
-        self.karamata_tab = KaramataProblemsWidget()
-
-        self.problem_tabs.addTab(self.riemann_tab, "Riemann Hypothesis")
-        self.problem_tabs.addTab(self.bsd_tab, "Birch-Swinnerton-Dyer")
-        self.problem_tabs.addTab(self.waring_tab, "Waring's Problem")
-        self.problem_tabs.addTab(self.pvsnp_tab, "P vs NP")
-        self.problem_tabs.addTab(self.yang_mills_tab, "Yang-Mills Mass Gap")
-        self.problem_tabs.addTab(self.navier_stokes_tab, "Navier-Stokes Equations")
-        self.problem_tabs.addTab(self.hodge_tab, "Hodge Conjecture")
-        self.problem_tabs.addTab(self.hilbert_tab, "Hilbert's 16th Problem")
-        self.problem_tabs.addTab(self.smale_tab, "Smale's Problems")
-        self.problem_tabs.addTab(self.landau_tab, "Landau's Problems")
-        self.problem_tabs.addTab(self.karamata_tab, "Karamata's Problems")
+        # Add problem widgets from the registry (built-in and entry-point problems)
+        self.problem_widgets = []
+        self.problem_titles = []
+        for spec in get_problem_specs():
+            try:
+                widget = spec.load_widget_class()()
+            except Exception as exc:
+                log_error(f"Could not load problem '{spec.key}': {exc}", exc_info=True)
+                continue
+            self.problem_widgets.append(widget)
+            self.problem_titles.append(spec.title)
+            self.problem_tabs.addTab(widget, f"{spec.title}  [{spec.status}]")
 
         # Right panel - Results and log
         results_widget = QWidget()
@@ -195,24 +202,26 @@ class MainWindow(QMainWindow):
     def connect_problem_signals(self):
         """Connect signals from problem widgets to main window slots."""
         # Connect each problem widget's signals to main window
-        problem_widgets = [
-            self.riemann_tab, self.bsd_tab, self.waring_tab, self.pvsnp_tab,
-            self.yang_mills_tab, self.navier_stokes_tab, self.hodge_tab,
-            self.hilbert_tab, self.smale_tab, self.landau_tab, self.karamata_tab
-        ]
-
-        for widget in problem_widgets:
+        for widget in self.problem_widgets:
             # Connect results signal to main results display
-            if hasattr(widget, 'computation_thread') and hasattr(widget.computation_thread, 'result_ready'):
+            if hasattr(widget, "computation_thread") and hasattr(
+                widget.computation_thread, "result_ready"
+            ):
                 widget.computation_thread.result_ready.connect(self.update_results)
 
             # Connect progress signal to main progress bar
-            if hasattr(widget, 'computation_thread') and hasattr(widget.computation_thread, 'progress_updated'):
+            if hasattr(widget, "computation_thread") and hasattr(
+                widget.computation_thread, "progress_updated"
+            ):
                 widget.computation_thread.progress_updated.connect(self.update_progress)
 
             # Connect completion signal to main window
-            if hasattr(widget, 'computation_thread') and hasattr(widget.computation_thread, 'finished_signal'):
-                widget.computation_thread.finished_signal.connect(self.computation_finished)
+            if hasattr(widget, "computation_thread") and hasattr(
+                widget.computation_thread, "finished_signal"
+            ):
+                widget.computation_thread.finished_signal.connect(
+                    self.computation_finished
+                )
 
     def init_menu(self):
         """Initialize the menu bar."""
@@ -297,7 +306,9 @@ class MainWindow(QMainWindow):
             theme_action = QAction(theme_name, self)
             theme_action.setCheckable(True)
             theme_action.setChecked(theme_key == theme_manager.get_current_theme())
-            theme_action.triggered.connect(lambda checked, key=theme_key: self.change_theme(key))
+            theme_action.triggered.connect(
+                lambda checked, key=theme_key: self.change_theme(key)
+            )
             theme_menu.addAction(theme_action)
             self.theme_actions[theme_key] = theme_action
 
@@ -323,7 +334,7 @@ class MainWindow(QMainWindow):
         """Start the current computation."""
         try:
             current_tab = self.problem_tabs.currentWidget()
-            if not hasattr(current_tab, 'start_computation'):
+            if not hasattr(current_tab, "start_computation"):
                 raise AttributeError("Selected problem does not support computation")
 
             # Check if already computing
@@ -337,13 +348,14 @@ class MainWindow(QMainWindow):
 
         except Exception as e:
             self.status_bar.showMessage(f"Error starting computation: {str(e)}")
-            QMessageBox.warning(self, "Computation Error",
-                              f"Failed to start computation:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Computation Error", f"Failed to start computation:\n{str(e)}"
+            )
 
     def stop_computation(self):
         """Stop the current computation."""
         current_tab = self.problem_tabs.currentWidget()
-        if hasattr(current_tab, 'stop_computation'):
+        if hasattr(current_tab, "stop_computation"):
             current_tab.stop_computation()
         self.start_button.setEnabled(True)
         self.stop_button.setEnabled(False)
@@ -352,23 +364,30 @@ class MainWindow(QMainWindow):
     def export_results(self):
         """Export current results."""
         current_tab = self.problem_tabs.currentWidget()
-        if hasattr(current_tab, 'get_results'):
+        if hasattr(current_tab, "get_results"):
             results = current_tab.get_results()
             if results:
-                self.result_exporter.export_results(results, current_tab.__class__.__name__)
-                QMessageBox.information(self, "Export Complete",
-                                      "Results have been exported successfully!")
+                self.result_exporter.export_results(
+                    results, current_tab.__class__.__name__
+                )
+                QMessageBox.information(
+                    self, "Export Complete", "Results have been exported successfully!"
+                )
             else:
-                QMessageBox.warning(self, "No Results",
-                                  "No results available to export.")
+                QMessageBox.warning(
+                    self, "No Results", "No results available to export."
+                )
 
     def show_about(self):
         """Show about dialog."""
-        QMessageBox.about(self, "About TPT Millennium",
-                        "Theoretical Problems Toolkit for Millennium Prize Problems\n\n"
-                        "A desktop application for computational exploration of major "
-                        "mathematical conjectures.\n\n"
-                        "Version 1.0.0")
+        QMessageBox.about(
+            self,
+            "About TPT Millennium",
+            "Theoretical Problems Toolkit for Millennium Prize Problems\n\n"
+            "A desktop application for computational exploration of major "
+            "mathematical conjectures.\n\n"
+            f"Version {__version__}",
+        )
 
     def update_results(self, text):
         """Update the results display with automatic highlighting of interesting results."""
@@ -379,16 +398,36 @@ class MainWindow(QMainWindow):
         current_content = self.results_display.toPlainText()
 
         # If this is the first result update, replace the interpretation guide
-        if "HOW TO INTERPRET YOUR RESULTS" in current_content and "🎯" not in current_content:
+        if (
+            "HOW TO INTERPRET YOUR RESULTS" in current_content
+            and "🎯" not in current_content
+        ):
             # Keep the interpretation guide but add results after it
-            new_content = current_content + "\n\n" + "="*60 + "\n🎯 COMPUTATION RESULTS:\n" + "="*60 + "\n\n"
+            new_content = (
+                current_content
+                + "\n\n"
+                + "=" * 60
+                + "\n🎯 COMPUTATION RESULTS:\n"
+                + "=" * 60
+                + "\n\n"
+            )
         else:
             # Append to existing results
             new_content = current_content + "\n"
 
         # If we found something interesting, add a prominent alert
-        if "🚨" in highlighted_text or "🎉" in highlighted_text or "⭐" in highlighted_text:
-            new_content += "\n" + "="*60 + "\n🎯 POTENTIAL DISCOVERY DETECTED!\n" + "="*60 + "\n\n"
+        if (
+            "🚨" in highlighted_text
+            or "🎉" in highlighted_text
+            or "⭐" in highlighted_text
+        ):
+            new_content += (
+                "\n"
+                + "=" * 60
+                + "\n🎯 POTENTIAL DISCOVERY DETECTED!\n"
+                + "=" * 60
+                + "\n\n"
+            )
 
         # Add the highlighted results
         new_content += highlighted_text
@@ -403,57 +442,58 @@ class MainWindow(QMainWindow):
 
     def highlight_interesting_results(self, text):
         """Automatically detect and highlight interesting results."""
-        lines = text.split('\n')
+        lines = text.split("\n")
         highlighted_lines = []
 
         for line in lines:
             original_line = line
 
             # Riemann Hypothesis - highlight zeros NOT on critical line
-            if 'Zero' in line and 'NOT on critical line' in line:
+            if "Zero" in line and "NOT on critical line" in line:
                 line = f"🚨 BREAKTHROUGH! {line} 🚨"
-            elif 'Zero' in line and 'on critical line' in line:
+            elif "Zero" in line and "on critical line" in line:
                 line = f"✅ {line}"
 
             # BSD Conjecture - highlight counterexamples
-            elif 'BSD:' in line and '✗' in line:
+            elif "BSD:" in line and "✗" in line:
                 line = f"🚨 POTENTIAL COUNTEREXAMPLE! {line} 🚨"
-            elif 'BSD:' in line and '✓' in line:
+            elif "BSD:" in line and "✓" in line:
                 line = f"✅ {line}"
 
             # Very small values (potential zeros or special values)
-            elif '|' in line and ('e-' in line or 'E-' in line):
+            elif "|" in line and ("e-" in line or "E-" in line):
                 # Extract the exponent
                 import re
-                exp_match = re.search(r'[eE]-(\d+)', line)
+
+                exp_match = re.search(r"[eE]-(\d+)", line)
                 if exp_match:
                     exponent = int(exp_match.group(1))
                     if exponent >= 6:  # Very small values
                         line = f"⭐ INTERESTING SMALL VALUE: {line}"
 
             # P vs NP - highlight efficient algorithms
-            elif '∈ P' in line and 'efficient' in text:
+            elif "∈ P" in line and "efficient" in text:
                 line = f"🎉 EFFICIENT ALGORITHM FOUND! {line} 🎉"
 
             # Waring's Problem - highlight better bounds
-            elif 'g(' in line and '≤' in line:
+            elif "g(" in line and "≤" in line:
                 line = f"📊 BOUND COMPUTED: {line}"
 
             # Yang-Mills - highlight mass gap evidence
-            elif 'mass gap' in line.lower():
+            elif "mass gap" in line.lower():
                 line = f"⚛️ MASS SPECTRUM: {line}"
 
             # Navier-Stokes - highlight singularities
-            elif 'singularit' in line.lower() or 'discontinuit' in line.lower():
+            elif "singularit" in line.lower() or "discontinuit" in line.lower():
                 line = f"🌊 FLOW ANOMALY: {line}"
 
             # Hodge Conjecture - highlight non-algebraic classes
-            elif 'non-algebraic' in line.lower():
+            elif "non-algebraic" in line.lower():
                 line = f"🎭 NON-ALGEBRAIC CLASS: {line}"
 
             # Highlight computation summaries
-            elif 'Verified zeros:' in line:
-                verified_match = re.search(r'Verified zeros: (\d+)/(\d+)', line)
+            elif "Verified zeros:" in line:
+                verified_match = re.search(r"Verified zeros: (\d+)/(\d+)", line)
                 if verified_match:
                     found = int(verified_match.group(1))
                     total = int(verified_match.group(2))
@@ -463,12 +503,12 @@ class MainWindow(QMainWindow):
                         line = f"🤔 NO ZEROS: {line}"
 
             # Highlight completion messages
-            elif 'complete' in line.lower() and 'computation' in text.lower():
+            elif "complete" in line.lower() and "computation" in text.lower():
                 line = f"🏁 {line} 🏁"
 
             highlighted_lines.append(line)
 
-        return '\n'.join(highlighted_lines)
+        return "\n".join(highlighted_lines)
 
     def update_progress(self, value):
         """Update the progress bar."""
@@ -483,30 +523,39 @@ class MainWindow(QMainWindow):
         # Add to computation history
         try:
             current_tab = self.problem_tabs.currentWidget()
-            if hasattr(current_tab, 'get_results') and hasattr(current_tab, 'computation_thread'):
+            if hasattr(current_tab, "get_results") and hasattr(
+                current_tab, "computation_thread"
+            ):
                 results = current_tab.get_results()
                 if results:
                     # Get computation time from the thread if available
                     computation_time = 0.0
-                    if hasattr(current_tab.computation_thread, 'start_time') and current_tab.computation_thread.start_time:
-                        computation_time = time.time() - current_tab.computation_thread.start_time
+                    if (
+                        hasattr(current_tab.computation_thread, "start_time")
+                        and current_tab.computation_thread.start_time
+                    ):
+                        computation_time = (
+                            time.time() - current_tab.computation_thread.start_time
+                        )
 
                     # Get problem name
-                    tab_names = ["Riemann Hypothesis", "Birch-Swinnerton-Dyer", "Waring's Problem", "P vs NP", "Yang-Mills Mass Gap", "Navier-Stokes Equations", "Hodge Conjecture", "Hilbert's 16th Problem", "Smale's Problems", "Landau's Problems", "Karamata's Problems"]
+                    tab_names = self.problem_titles
                     problem_name = tab_names[self.problem_tabs.currentIndex()]
 
                     # Get parameters
                     parameters = {}
-                    if hasattr(current_tab, 'get_parameters'):
+                    if hasattr(current_tab, "get_parameters"):
                         parameters = current_tab.get_parameters()
                     else:
                         # Fallback: extract from widget attributes
-                        if hasattr(current_tab, 'start_height_input'):
-                            parameters['height'] = current_tab.start_height_input.text()
-                        if hasattr(current_tab, 'num_zeros_input'):
-                            parameters['zeros'] = current_tab.num_zeros_input.value()
-                        if hasattr(current_tab, 'precision_input'):
-                            parameters['precision'] = current_tab.precision_input.value()
+                        if hasattr(current_tab, "start_height_input"):
+                            parameters["height"] = current_tab.start_height_input.text()
+                        if hasattr(current_tab, "num_zeros_input"):
+                            parameters["zeros"] = current_tab.num_zeros_input.value()
+                        if hasattr(current_tab, "precision_input"):
+                            parameters["precision"] = (
+                                current_tab.precision_input.value()
+                            )
 
                     # Add to history
                     add_computation_entry(
@@ -514,7 +563,7 @@ class MainWindow(QMainWindow):
                         parameters=parameters,
                         results=results,
                         computation_time=computation_time,
-                        status="completed"
+                        status="completed",
                     )
 
         except Exception as e:
@@ -544,7 +593,9 @@ class MainWindow(QMainWindow):
         for i in range(11):
             tab_shortcut = QAction(f"Switch to Tab {i+1}", self)
             tab_shortcut.setShortcut(f"Ctrl+{i+1}")
-            tab_shortcut.triggered.connect(lambda checked, tab=i: self.problem_tabs.setCurrentIndex(tab))
+            tab_shortcut.triggered.connect(
+                lambda checked, tab=i: self.problem_tabs.setCurrentIndex(tab)
+            )
             self.addAction(tab_shortcut)
 
         # Ctrl+Q - Quit application
@@ -579,62 +630,72 @@ class MainWindow(QMainWindow):
             # Get current problem and parameters
             current_tab = self.problem_tabs.currentWidget()
             current_index = self.problem_tabs.currentIndex()
-            tab_names = ["Riemann Hypothesis", "Birch-Swinnerton-Dyer", "Waring's Problem", "P vs NP", "Yang-Mills Mass Gap", "Navier-Stokes Equations", "Hodge Conjecture", "Hilbert's 16th Problem", "Smale's Problems", "Landau's Problems", "Karamata's Problems"]
+            tab_names = self.problem_titles
             problem_name = tab_names[current_index]
 
             # Get parameters from current tab
             parameters = {}
-            if hasattr(current_tab, 'get_parameters'):
+            if hasattr(current_tab, "get_parameters"):
                 parameters = current_tab.get_parameters()
             else:
                 # Fallback: try to extract from widget attributes
-                if hasattr(current_tab, 'start_height_input'):
-                    parameters['height'] = current_tab.start_height_input.text()
-                if hasattr(current_tab, 'num_zeros_input'):
-                    parameters['zeros'] = current_tab.num_zeros_input.value()
-                if hasattr(current_tab, 'precision_input'):
-                    parameters['precision'] = current_tab.precision_input.value()
+                if hasattr(current_tab, "start_height_input"):
+                    parameters["height"] = current_tab.start_height_input.text()
+                if hasattr(current_tab, "num_zeros_input"):
+                    parameters["zeros"] = current_tab.num_zeros_input.value()
+                if hasattr(current_tab, "precision_input"):
+                    parameters["precision"] = current_tab.precision_input.value()
 
             # Get results if available
             results = None
-            if hasattr(current_tab, 'get_results'):
+            if hasattr(current_tab, "get_results"):
                 results = current_tab.get_results()
 
             # Create session data
             session_manager = get_session_manager()
             session_data = session_manager.create_session_data(
-                problem_name=problem_name,
-                parameters=parameters,
-                results=results
+                problem_name=problem_name, parameters=parameters, results=results
             )
 
             # Ask for session name
             session_name, ok = QInputDialog.getText(
-                self, "Save Session", "Enter session name:",
-                text=f"{problem_name.lower().replace(' ', '_')}_session"
+                self,
+                "Save Session",
+                "Enter session name:",
+                text=f"{problem_name.lower().replace(' ', '_')}_session",
             )
 
             if ok and session_name:
                 session_file = session_manager.save_session(session_data, session_name)
-                QMessageBox.information(self, "Session Saved",
-                                      f"Session saved successfully:\n{session_file}")
+                QMessageBox.information(
+                    self,
+                    "Session Saved",
+                    f"Session saved successfully:\n{session_file}",
+                )
                 log_user_action("Session saved", f"Name: {session_name}")
 
         except Exception as e:
-            QMessageBox.warning(self, "Save Error",
-                              f"Failed to save session:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Save Error", f"Failed to save session:\n{str(e)}"
+            )
 
     def load_session(self):
         """Load a session."""
         try:
-            from PyQt6.QtWidgets import QInputDialog, QListWidget, QVBoxLayout, QDialog, QHBoxLayout, QPushButton
+            from PyQt6.QtWidgets import (
+                QDialog,
+                QHBoxLayout,
+                QInputDialog,
+                QListWidget,
+                QPushButton,
+                QVBoxLayout,
+            )
 
             # Get available sessions
             sessions = list_sessions()
 
             if not sessions:
-                QMessageBox.information(self, "No Sessions",
-                                      "No saved sessions found.")
+                QMessageBox.information(self, "No Sessions", "No saved sessions found.")
                 return
 
             # Create session selection dialog
@@ -646,11 +707,12 @@ class MainWindow(QMainWindow):
 
             # Session list
             from PyQt6.QtWidgets import QListWidgetItem
+
             session_list = QListWidget()
             for session in sessions:
                 item_text = f"{session['name']} - {session['saved_at'][:19]}"
                 item = QListWidgetItem(item_text)
-                item.setData(1, session['filepath'])  # Store filepath
+                item.setData(1, session["filepath"])  # Store filepath
                 session_list.addItem(item)
 
             layout.addWidget(session_list)
@@ -666,7 +728,10 @@ class MainWindow(QMainWindow):
             button_layout.addWidget(cancel_button)
             layout.addLayout(button_layout)
 
-            if dialog.exec() == QDialog.DialogCode.Accepted and session_list.currentItem():
+            if (
+                dialog.exec() == QDialog.DialogCode.Accepted
+                and session_list.currentItem()
+            ):
                 selected_item = session_list.currentItem()
                 session_file = selected_item.data(1)
 
@@ -676,18 +741,27 @@ class MainWindow(QMainWindow):
                 # Apply session data to UI
                 self.apply_session_data(session_data)
 
-                QMessageBox.information(self, "Session Loaded",
-                                      "Session loaded successfully!")
+                QMessageBox.information(
+                    self, "Session Loaded", "Session loaded successfully!"
+                )
                 log_user_action("Session loaded", f"File: {session_file}")
 
         except Exception as e:
-            QMessageBox.warning(self, "Load Error",
-                              f"Failed to load session:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Load Error", f"Failed to load session:\n{str(e)}"
+            )
 
     def manage_sessions(self):
         """Manage saved sessions."""
         try:
-            from PyQt6.QtWidgets import QDialog, QVBoxLayout, QListWidget, QHBoxLayout, QPushButton, QMessageBox
+            from PyQt6.QtWidgets import (
+                QDialog,
+                QHBoxLayout,
+                QListWidget,
+                QMessageBox,
+                QPushButton,
+                QVBoxLayout,
+            )
 
             dialog = QDialog(self)
             dialog.setWindowTitle("Manage Sessions")
@@ -697,13 +771,14 @@ class MainWindow(QMainWindow):
 
             # Session list with details
             from PyQt6.QtWidgets import QListWidgetItem
+
             session_list = QListWidget()
 
             sessions = list_sessions()
             for session in sessions:
                 item_text = f"{session['name']}\n  Saved: {session['saved_at'][:19]}\n  Size: {session['size']} bytes"
                 item = QListWidgetItem(item_text)
-                item.setData(1, session['filepath'])
+                item.setData(1, session["filepath"])
                 session_list.addItem(item)
 
             layout.addWidget(session_list)
@@ -712,13 +787,19 @@ class MainWindow(QMainWindow):
             button_layout = QHBoxLayout()
 
             load_button = QPushButton("Load")
-            load_button.clicked.connect(lambda: self.load_selected_session(session_list, dialog))
+            load_button.clicked.connect(
+                lambda: self.load_selected_session(session_list, dialog)
+            )
 
             delete_button = QPushButton("Delete")
-            delete_button.clicked.connect(lambda: self.delete_selected_session(session_list))
+            delete_button.clicked.connect(
+                lambda: self.delete_selected_session(session_list)
+            )
 
             refresh_button = QPushButton("Refresh")
-            refresh_button.clicked.connect(lambda: self.refresh_session_list(session_list))
+            refresh_button.clicked.connect(
+                lambda: self.refresh_session_list(session_list)
+            )
 
             close_button = QPushButton("Close")
             close_button.clicked.connect(dialog.reject)
@@ -733,36 +814,47 @@ class MainWindow(QMainWindow):
             dialog.exec()
 
         except Exception as e:
-            QMessageBox.warning(self, "Manage Sessions Error",
-                              f"Failed to manage sessions:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Manage Sessions Error", f"Failed to manage sessions:\n{str(e)}"
+            )
 
     def apply_session_data(self, session_data):
         """Apply loaded session data to the UI."""
         try:
-            problem = session_data.get('problem', '')
-            parameters = session_data.get('parameters', {})
+            problem = session_data.get("problem", "")
+            parameters = session_data.get("parameters", {})
 
             # Switch to appropriate tab
-            tab_names = ["Riemann Hypothesis", "Birch-Swinnerton-Dyer", "Waring's Problem", "P vs NP", "Yang-Mills Mass Gap", "Navier-Stokes Equations", "Hodge Conjecture", "Hilbert's 16th Problem", "Smale's Problems", "Landau's Problems", "Karamata's Problems"]
+            tab_names = self.problem_titles
             if problem in tab_names:
                 tab_index = tab_names.index(problem)
                 self.problem_tabs.setCurrentIndex(tab_index)
 
                 # Apply parameters to the widget
                 current_tab = self.problem_tabs.currentWidget()
-                if hasattr(current_tab, 'set_parameters'):
+                if hasattr(current_tab, "set_parameters"):
                     current_tab.set_parameters(parameters)
                 else:
                     # Fallback: manually set parameters
-                    if 'height' in parameters and hasattr(current_tab, 'start_height_input'):
-                        current_tab.start_height_input.setText(str(parameters['height']))
-                    if 'zeros' in parameters and hasattr(current_tab, 'num_zeros_input'):
-                        current_tab.num_zeros_input.setValue(int(parameters['zeros']))
-                    if 'precision' in parameters and hasattr(current_tab, 'precision_input'):
-                        current_tab.precision_input.setValue(int(parameters['precision']))
+                    if "height" in parameters and hasattr(
+                        current_tab, "start_height_input"
+                    ):
+                        current_tab.start_height_input.setText(
+                            str(parameters["height"])
+                        )
+                    if "zeros" in parameters and hasattr(
+                        current_tab, "num_zeros_input"
+                    ):
+                        current_tab.num_zeros_input.setValue(int(parameters["zeros"]))
+                    if "precision" in parameters and hasattr(
+                        current_tab, "precision_input"
+                    ):
+                        current_tab.precision_input.setValue(
+                            int(parameters["precision"])
+                        )
 
             # Display results if available
-            results = session_data.get('results')
+            results = session_data.get("results")
             if results:
                 self.results_display.clear()
                 self.results_display.append("Loaded session results:")
@@ -779,10 +871,13 @@ class MainWindow(QMainWindow):
                 session_data = load_session(session_file)
                 self.apply_session_data(session_data)
                 dialog.accept()
-                QMessageBox.information(self, "Session Loaded",
-                                      "Session loaded successfully!")
+                QMessageBox.information(
+                    self, "Session Loaded", "Session loaded successfully!"
+                )
         except Exception as e:
-            QMessageBox.warning(self, "Load Error", f"Failed to load session:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Load Error", f"Failed to load session:\n{str(e)}"
+            )
 
     def delete_selected_session(self, session_list):
         """Delete the selected session."""
@@ -790,24 +885,29 @@ class MainWindow(QMainWindow):
             if session_list.currentItem():
                 session_file = session_list.currentItem().data(1)
                 reply = QMessageBox.question(
-                    self, "Delete Session",
+                    self,
+                    "Delete Session",
                     f"Are you sure you want to delete this session?\n{session_file}",
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 )
 
                 if reply == QMessageBox.StandardButton.Yes:
                     session_manager = get_session_manager()
                     if session_manager.delete_session(session_file):
-                        QMessageBox.information(self, "Deleted",
-                                              "Session deleted successfully!")
+                        QMessageBox.information(
+                            self, "Deleted", "Session deleted successfully!"
+                        )
                         # Remove from list
                         row = session_list.currentRow()
                         session_list.takeItem(row)
                     else:
-                        QMessageBox.warning(self, "Delete Failed",
-                                          "Failed to delete session.")
+                        QMessageBox.warning(
+                            self, "Delete Failed", "Failed to delete session."
+                        )
         except Exception as e:
-            QMessageBox.warning(self, "Delete Error", f"Failed to delete session:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Delete Error", f"Failed to delete session:\n{str(e)}"
+            )
 
     def refresh_session_list(self, session_list):
         """Refresh the session list in manage dialog."""
@@ -819,20 +919,32 @@ class MainWindow(QMainWindow):
         for session in sessions:
             item_text = f"{session['name']}\n  Saved: {session['saved_at'][:19]}\n  Size: {session['size']} bytes"
             item = QListWidgetItem(item_text)
-            item.setData(1, session['filepath'])
+            item.setData(1, session["filepath"])
             session_list.addItem(item)
 
     def view_history(self):
         """View computation history."""
         try:
-            from PyQt6.QtWidgets import QDialog, QVBoxLayout, QListWidget, QHBoxLayout, QPushButton, QTextEdit, QLabel, QSplitter
+            from PyQt6.QtWidgets import (
+                QDialog,
+                QHBoxLayout,
+                QLabel,
+                QListWidget,
+                QPushButton,
+                QSplitter,
+                QTextEdit,
+                QVBoxLayout,
+            )
 
             history_manager = get_computation_history()
-            history_entries = history_manager.get_recent_entries(50)  # Show last 50 entries
+            history_entries = history_manager.get_recent_entries(
+                50
+            )  # Show last 50 entries
 
             if not history_entries:
-                QMessageBox.information(self, "No History",
-                                      "No computation history found.")
+                QMessageBox.information(
+                    self, "No History", "No computation history found."
+                )
                 return
 
             dialog = QDialog(self)
@@ -843,9 +955,11 @@ class MainWindow(QMainWindow):
 
             # Statistics label
             stats = history_manager.get_statistics()
-            stats_label = QLabel(f"Total Computations: {stats['total_computations']} | "
-                               f"Completed: {stats['completed_computations']} | "
-                               f"Average Time: {stats['avg_computation_time']:.2f}s")
+            stats_label = QLabel(
+                f"Total Computations: {stats['total_computations']} | "
+                f"Completed: {stats['completed_computations']} | "
+                f"Average Time: {stats['avg_computation_time']:.2f}s"
+            )
             stats_label.setStyleSheet("font-weight: bold; padding: 5px;")
             layout.addWidget(stats_label)
 
@@ -855,9 +969,10 @@ class MainWindow(QMainWindow):
             # History list
             history_list = QListWidget()
             for entry in history_entries:
-                timestamp = entry['timestamp'][:19]  # Show date and time
+                timestamp = entry["timestamp"][:19]  # Show date and time
                 item_text = f"{timestamp} - {entry['problem']} ({entry['status']}) - {entry['computation_time']:.2f}s"
                 from PyQt6.QtWidgets import QListWidgetItem
+
                 item = QListWidgetItem(item_text)
                 item.setData(1, entry)  # Store full entry data
                 history_list.addItem(item)
@@ -886,7 +1001,9 @@ class MainWindow(QMainWindow):
             button_layout = QHBoxLayout()
 
             view_results_button = QPushButton("View Results")
-            view_results_button.clicked.connect(lambda: self.view_history_results(history_list))
+            view_results_button.clicked.connect(
+                lambda: self.view_history_results(history_list)
+            )
 
             export_button = QPushButton("Export History")
             export_button.clicked.connect(self.export_history)
@@ -900,7 +1017,9 @@ class MainWindow(QMainWindow):
             layout.addLayout(button_layout)
 
             # Connect selection change to update details
-            history_list.itemSelectionChanged.connect(lambda: self.update_history_details(history_list))
+            history_list.itemSelectionChanged.connect(
+                lambda: self.update_history_details(history_list)
+            )
 
             # Select first item to show details
             if history_list.count() > 0:
@@ -909,8 +1028,9 @@ class MainWindow(QMainWindow):
             dialog.exec()
 
         except Exception as e:
-            QMessageBox.warning(self, "History Error",
-                              f"Failed to view history:\n{str(e)}")
+            QMessageBox.warning(
+                self, "History Error", f"Failed to view history:\n{str(e)}"
+            )
 
     def update_history_details(self, history_list):
         """Update the details panel with selected history entry."""
@@ -921,12 +1041,14 @@ class MainWindow(QMainWindow):
                 details_text = f"Problem: {entry['problem']}\n"
                 details_text += f"Timestamp: {entry['timestamp']}\n"
                 details_text += f"Status: {entry['status']}\n"
-                details_text += f"Computation Time: {entry['computation_time']:.2f} seconds\n\n"
+                details_text += (
+                    f"Computation Time: {entry['computation_time']:.2f} seconds\n\n"
+                )
                 details_text += "Parameters:\n"
-                for key, value in entry['parameters'].items():
+                for key, value in entry["parameters"].items():
                     details_text += f"  {key}: {value}\n"
                 details_text += "\nResults Summary:\n"
-                results = entry.get('results', {})
+                results = entry.get("results", {})
                 if isinstance(results, dict):
                     for key, value in results.items():
                         if isinstance(value, (int, float)):
@@ -946,13 +1068,21 @@ class MainWindow(QMainWindow):
             current_item = history_list.currentItem()
             if current_item:
                 entry = current_item.data(1)
-                results = entry.get('results', {})
+                results = entry.get("results", {})
 
                 # Create a dialog to show full results
-                from PyQt6.QtWidgets import QDialog, QVBoxLayout, QTextEdit, QHBoxLayout, QPushButton
+                from PyQt6.QtWidgets import (
+                    QDialog,
+                    QHBoxLayout,
+                    QPushButton,
+                    QTextEdit,
+                    QVBoxLayout,
+                )
 
                 dialog = QDialog(self)
-                dialog.setWindowTitle(f"Results - {entry['problem']} ({entry['timestamp'][:19]})")
+                dialog.setWindowTitle(
+                    f"Results - {entry['problem']} ({entry['timestamp'][:19]})"
+                )
                 dialog.resize(600, 400)
 
                 layout = QVBoxLayout(dialog)
@@ -973,8 +1103,9 @@ class MainWindow(QMainWindow):
                 dialog.exec()
 
         except Exception as e:
-            QMessageBox.warning(self, "Results Error",
-                              f"Failed to view results:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Results Error", f"Failed to view results:\n{str(e)}"
+            )
 
     def export_history(self):
         """Export computation history."""
@@ -982,43 +1113,51 @@ class MainWindow(QMainWindow):
             from PyQt6.QtWidgets import QFileDialog
 
             filename, _ = QFileDialog.getSaveFileName(
-                self, "Export History",
+                self,
+                "Export History",
                 "computation_history.json",
-                "JSON files (*.json);;CSV files (*.csv);;All files (*)"
+                "JSON files (*.json);;CSV files (*.csv);;All files (*)",
             )
 
             if filename:
                 history_manager = get_computation_history()
-                if filename.endswith('.csv'):
-                    history_manager.export_history(filename, format='csv')
+                if filename.endswith(".csv"):
+                    history_manager.export_history(filename, format="csv")
                 else:
-                    history_manager.export_history(filename, format='json')
+                    history_manager.export_history(filename, format="json")
 
-                QMessageBox.information(self, "Export Complete",
-                                      f"History exported successfully:\n{filename}")
+                QMessageBox.information(
+                    self,
+                    "Export Complete",
+                    f"History exported successfully:\n{filename}",
+                )
 
         except Exception as e:
-            QMessageBox.warning(self, "Export Error",
-                              f"Failed to export history:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Export Error", f"Failed to export history:\n{str(e)}"
+            )
 
     def clear_history(self):
         """Clear computation history."""
         try:
             reply = QMessageBox.question(
-                self, "Clear History",
+                self,
+                "Clear History",
                 "Are you sure you want to clear all computation history?\nThis action cannot be undone.",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
 
             if reply == QMessageBox.StandardButton.Yes:
                 history_manager = get_computation_history()
                 history_manager.clear_history()
-                QMessageBox.information(self, "History Cleared",
-                                      "Computation history has been cleared.")
+                QMessageBox.information(
+                    self, "History Cleared", "Computation history has been cleared."
+                )
 
         except Exception as e:
-            QMessageBox.warning(self, "Clear Error",
-                              f"Failed to clear history:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Clear Error", f"Failed to clear history:\n{str(e)}"
+            )
 
     def change_theme(self, theme_key: str):
         """Change the application theme."""
@@ -1032,15 +1171,20 @@ class MainWindow(QMainWindow):
                 for key, action in self.theme_actions.items():
                     action.setChecked(key == theme_key)
 
-                QMessageBox.information(self, "Theme Changed",
-                                      f"Theme changed to {theme_manager.get_available_themes()[theme_key]}")
+                QMessageBox.information(
+                    self,
+                    "Theme Changed",
+                    f"Theme changed to {theme_manager.get_available_themes()[theme_key]}",
+                )
             else:
-                QMessageBox.warning(self, "Theme Error",
-                                  f"Failed to change theme to {theme_key}")
+                QMessageBox.warning(
+                    self, "Theme Error", f"Failed to change theme to {theme_key}"
+                )
 
         except Exception as e:
-            QMessageBox.warning(self, "Theme Error",
-                              f"Failed to change theme:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Theme Error", f"Failed to change theme:\n{str(e)}"
+            )
 
     def toggle_theme(self):
         """Toggle between light and dark themes."""
@@ -1056,8 +1200,9 @@ class MainWindow(QMainWindow):
                 action.setChecked(key == new_theme)
 
         except Exception as e:
-            QMessageBox.warning(self, "Theme Error",
-                              f"Failed to toggle theme:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Theme Error", f"Failed to toggle theme:\n{str(e)}"
+            )
 
     def recover_computation(self):
         """Recover an interrupted computation."""
@@ -1065,12 +1210,22 @@ class MainWindow(QMainWindow):
             recoverable_computations = list_recoverable_computations()
 
             if not recoverable_computations:
-                QMessageBox.information(self, "No Recoverable Computations",
-                                      "No interrupted computations found for recovery.")
+                QMessageBox.information(
+                    self,
+                    "No Recoverable Computations",
+                    "No interrupted computations found for recovery.",
+                )
                 return
 
             # Create recovery selection dialog
-            from PyQt6.QtWidgets import QDialog, QVBoxLayout, QListWidget, QHBoxLayout, QPushButton, QMessageBox
+            from PyQt6.QtWidgets import (
+                QDialog,
+                QHBoxLayout,
+                QListWidget,
+                QMessageBox,
+                QPushButton,
+                QVBoxLayout,
+            )
 
             dialog = QDialog(self)
             dialog.setWindowTitle("Recover Computation")
@@ -1083,6 +1238,7 @@ class MainWindow(QMainWindow):
             for comp in recoverable_computations:
                 item_text = f"{comp['problem']} - {comp['timestamp'][:19]}"
                 from PyQt6.QtWidgets import QListWidgetItem
+
                 item = QListWidgetItem(item_text)
                 item.setData(1, comp)  # Store computation data
                 recovery_list.addItem(item)
@@ -1093,10 +1249,14 @@ class MainWindow(QMainWindow):
             button_layout = QHBoxLayout()
 
             recover_button = QPushButton("Recover")
-            recover_button.clicked.connect(lambda: self.perform_recovery(recovery_list, dialog))
+            recover_button.clicked.connect(
+                lambda: self.perform_recovery(recovery_list, dialog)
+            )
 
             delete_button = QPushButton("Delete")
-            delete_button.clicked.connect(lambda: self.delete_recovery_file(recovery_list))
+            delete_button.clicked.connect(
+                lambda: self.delete_recovery_file(recovery_list)
+            )
 
             close_button = QPushButton("Close")
             close_button.clicked.connect(dialog.reject)
@@ -1109,107 +1269,135 @@ class MainWindow(QMainWindow):
             dialog.exec()
 
         except Exception as e:
-            QMessageBox.warning(self, "Recovery Error",
-                              f"Failed to recover computation:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Recovery Error", f"Failed to recover computation:\n{str(e)}"
+            )
 
     def perform_recovery(self, recovery_list, dialog):
         """Perform the actual recovery of a computation."""
         try:
             current_item = recovery_list.currentItem()
             if not current_item:
-                QMessageBox.warning(self, "No Selection",
-                                  "Please select a computation to recover.")
+                QMessageBox.warning(
+                    self, "No Selection", "Please select a computation to recover."
+                )
                 return
 
             comp_data = current_item.data(1)
             recovery_manager = get_computation_recovery()
-            recovery_state = recovery_manager.load_computation_state(comp_data['computation_id'])
+            recovery_state = recovery_manager.load_computation_state(
+                comp_data["computation_id"]
+            )
 
             if not recovery_state:
-                QMessageBox.warning(self, "Recovery Failed",
-                                  "Failed to load recovery state.")
+                QMessageBox.warning(
+                    self, "Recovery Failed", "Failed to load recovery state."
+                )
                 return
 
             # Apply recovery state to UI
-            problem = recovery_state.get('problem', '')
-            parameters = recovery_state.get('parameters', {})
+            problem = recovery_state.get("problem", "")
+            parameters = recovery_state.get("parameters", {})
 
             # Switch to appropriate tab
-            tab_names = ["Riemann Hypothesis", "Birch-Swinnerton-Dyer", "Waring's Problem", "P vs NP", "Yang-Mills Mass Gap", "Navier-Stokes Equations", "Hodge Conjecture", "Hilbert's 16th Problem", "Smale's Problems", "Landau's Problems", "Karamata's Problems"]
+            tab_names = self.problem_titles
             if problem in tab_names:
                 tab_index = tab_names.index(problem)
                 self.problem_tabs.setCurrentIndex(tab_index)
 
                 # Apply parameters to the widget
                 current_tab = self.problem_tabs.currentWidget()
-                if hasattr(current_tab, 'set_parameters'):
+                if hasattr(current_tab, "set_parameters"):
                     current_tab.set_parameters(parameters)
                 else:
                     # Fallback: manually set parameters
-                    if 'height' in parameters and hasattr(current_tab, 'start_height_input'):
-                        current_tab.start_height_input.setText(str(parameters['height']))
-                    if 'zeros' in parameters and hasattr(current_tab, 'num_zeros_input'):
-                        current_tab.num_zeros_input.setValue(int(parameters['zeros']))
-                    if 'precision' in parameters and hasattr(current_tab, 'precision_input'):
-                        current_tab.precision_input.setValue(int(parameters['precision']))
+                    if "height" in parameters and hasattr(
+                        current_tab, "start_height_input"
+                    ):
+                        current_tab.start_height_input.setText(
+                            str(parameters["height"])
+                        )
+                    if "zeros" in parameters and hasattr(
+                        current_tab, "num_zeros_input"
+                    ):
+                        current_tab.num_zeros_input.setValue(int(parameters["zeros"]))
+                    if "precision" in parameters and hasattr(
+                        current_tab, "precision_input"
+                    ):
+                        current_tab.precision_input.setValue(
+                            int(parameters["precision"])
+                        )
 
                 # Display recovery information
                 self.results_display.clear()
                 self.results_display.append("Computation recovered from interruption:")
                 self.results_display.append(f"Problem: {problem}")
                 self.results_display.append(f"Parameters: {parameters}")
-                self.results_display.append("Click 'Start Computation' to resume from where it left off.")
+                self.results_display.append(
+                    "Click 'Start Computation' to resume from where it left off."
+                )
 
                 dialog.accept()
-                QMessageBox.information(self, "Recovery Complete",
-                                      "Computation state has been recovered.\nClick 'Start Computation' to resume.")
+                QMessageBox.information(
+                    self,
+                    "Recovery Complete",
+                    "Computation state has been recovered.\nClick 'Start Computation' to resume.",
+                )
 
             else:
-                QMessageBox.warning(self, "Recovery Failed",
-                                  f"Unsupported problem type: {problem}")
+                QMessageBox.warning(
+                    self, "Recovery Failed", f"Unsupported problem type: {problem}"
+                )
 
         except Exception as e:
-            QMessageBox.warning(self, "Recovery Error",
-                              f"Failed to perform recovery:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Recovery Error", f"Failed to perform recovery:\n{str(e)}"
+            )
 
     def delete_recovery_file(self, recovery_list):
         """Delete a selected recovery file."""
         try:
             current_item = recovery_list.currentItem()
             if not current_item:
-                QMessageBox.warning(self, "No Selection",
-                                  "Please select a recovery file to delete.")
+                QMessageBox.warning(
+                    self, "No Selection", "Please select a recovery file to delete."
+                )
                 return
 
             comp_data = current_item.data(1)
             reply = QMessageBox.question(
-                self, "Delete Recovery File",
+                self,
+                "Delete Recovery File",
                 f"Are you sure you want to delete the recovery file for {comp_data['problem']}?\n"
                 "This computation cannot be recovered once deleted.",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
 
             if reply == QMessageBox.StandardButton.Yes:
                 recovery_manager = get_computation_recovery()
-                recovery_manager.delete_recovery_state(comp_data['computation_id'])
-                QMessageBox.information(self, "Deleted",
-                                      "Recovery file deleted successfully!")
+                recovery_manager.delete_recovery_state(comp_data["computation_id"])
+                QMessageBox.information(
+                    self, "Deleted", "Recovery file deleted successfully!"
+                )
                 # Remove from list
                 row = recovery_list.currentRow()
                 recovery_list.takeItem(row)
 
         except Exception as e:
-            QMessageBox.warning(self, "Delete Error",
-                              f"Failed to delete recovery file:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Delete Error", f"Failed to delete recovery file:\n{str(e)}"
+            )
 
     def cleanup_recovery_files(self):
         """Clean up old recovery files."""
         try:
             recovery_manager = get_computation_recovery()
             recovery_manager.cleanup_old_recovery_files()
-            QMessageBox.information(self, "Cleanup Complete",
-                                  "Old recovery files have been cleaned up.")
+            QMessageBox.information(
+                self, "Cleanup Complete", "Old recovery files have been cleaned up."
+            )
 
         except Exception as e:
-            QMessageBox.warning(self, "Cleanup Error",
-                              f"Failed to cleanup recovery files:\n{str(e)}")
+            QMessageBox.warning(
+                self, "Cleanup Error", f"Failed to cleanup recovery files:\n{str(e)}"
+            )

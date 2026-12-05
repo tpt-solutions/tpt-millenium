@@ -5,10 +5,11 @@ Creates executable packages for Windows, macOS, and Linux distribution.
 """
 
 import os
-import sys
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+
 
 def create_windows_executable():
     """Create Windows executable using PyInstaller."""
@@ -20,12 +21,16 @@ def create_windows_executable():
 
         # Create executable
         cmd = [
-            sys.executable, "-m", "PyInstaller",
+            sys.executable,
+            "-m",
+            "PyInstaller",
             "--onefile",  # Single executable file
             "--windowed",  # No console window
-            "--name", "TPT_Millennium",
-            "--icon", "icon.ico",  # Would need an icon file
-            "main.py"
+            "--name",
+            "TPT_Millennium",
+            "--icon",
+            "icon.ico",  # Would need an icon file
+            "main.py",
         ]
 
         subprocess.check_call(cmd)
@@ -36,7 +41,9 @@ def create_windows_executable():
             installer_dir = Path("installers/windows")
             installer_dir.mkdir(parents=True, exist_ok=True)
             shutil.move(str(exe_path), str(installer_dir / "TPT_Millennium.exe"))
-            print("✅ Windows executable created: installers/windows/TPT_Millennium.exe")
+            print(
+                "✅ Windows executable created: installers/windows/TPT_Millennium.exe"
+            )
             return True
         else:
             print("❌ Executable not found after build")
@@ -49,6 +56,7 @@ def create_windows_executable():
         print(f"❌ Unexpected error: {e}")
         return False
 
+
 def create_macos_app():
     """Create macOS application bundle."""
     print("🍎 Creating macOS Application Bundle...")
@@ -59,12 +67,16 @@ def create_macos_app():
 
         # Create app bundle
         cmd = [
-            sys.executable, "-m", "PyInstaller",
+            sys.executable,
+            "-m",
+            "PyInstaller",
             "--onefile",
             "--windowed",
-            "--name", "TPT Millennium",
-            "--osx-bundle-identifier", "com.tpt.millennium",
-            "main.py"
+            "--name",
+            "TPT Millennium",
+            "--osx-bundle-identifier",
+            "com.tpt.millennium",
+            "main.py",
         ]
 
         subprocess.check_call(cmd)
@@ -88,6 +100,7 @@ def create_macos_app():
         print(f"❌ Unexpected error: {e}")
         return False
 
+
 def create_linux_appimage():
     """Create Linux AppImage."""
     print("🐧 Creating Linux AppImage...")
@@ -103,11 +116,20 @@ def create_linux_appimage():
         app_dir.mkdir()
 
         # Copy application files
-        shutil.copytree(".", app_dir / "usr/share/tpt-millennium",
-                       ignore=shutil.ignore_patterns(
-                           "*.pyc", "__pycache__", ".git*", "*.log",
-                           "dist", "build", "*.spec", "installers"
-                       ))
+        shutil.copytree(
+            ".",
+            app_dir / "usr/share/tpt-millennium",
+            ignore=shutil.ignore_patterns(
+                "*.pyc",
+                "__pycache__",
+                ".git*",
+                "*.log",
+                "dist",
+                "build",
+                "*.spec",
+                "installers",
+            ),
+        )
 
         # Create AppRun script
         apprun_script = """#!/bin/bash
@@ -116,7 +138,7 @@ export PYTHONPATH="${HERE}/usr/share/tpt-millennium:$PYTHONPATH"
 exec python3 "${HERE}/usr/share/tpt-millennium/main.py" "$@"
 """
 
-        with open(app_dir / "AppRun", 'w') as f:
+        with open(app_dir / "AppRun", "w") as f:
             f.write(apprun_script)
 
         # Make executable
@@ -131,7 +153,7 @@ Type=Application
 Categories=Science;Math;
 """
 
-        with open(app_dir / "TPT_Millennium.desktop", 'w') as f:
+        with open(app_dir / "TPT_Millennium.desktop", "w") as f:
             f.write(desktop_file)
 
         # Move to installers directory
@@ -151,6 +173,7 @@ Categories=Science;Math;
         print(f"❌ Linux AppDir creation failed: {e}")
         return False
 
+
 def create_portable_package():
     """Create a portable ZIP package for all platforms."""
     print("📦 Creating Portable ZIP Package...")
@@ -166,8 +189,12 @@ def create_portable_package():
 
         # Copy essential files
         essential_files = [
-            "main.py", "requirements.txt", "README.md", "USER_MANUAL.md",
-            "test_app.py", "benchmark.py"
+            "main.py",
+            "requirements.txt",
+            "README.md",
+            "USER_MANUAL.md",
+            "test_app.py",
+            "benchmark.py",
         ]
 
         for file in essential_files:
@@ -178,8 +205,11 @@ def create_portable_package():
         dirs_to_copy = ["gui", "problems", "utils"]
         for dir_name in dirs_to_copy:
             if Path(dir_name).exists():
-                shutil.copytree(dir_name, portable_dir / dir_name,
-                              ignore=shutil.ignore_patterns("*.pyc", "__pycache__"))
+                shutil.copytree(
+                    dir_name,
+                    portable_dir / dir_name,
+                    ignore=shutil.ignore_patterns("*.pyc", "__pycache__"),
+                )
 
         # Create run script
         run_script = """#!/bin/bash
@@ -208,7 +238,7 @@ else
 fi
 """
 
-        with open(portable_dir / "run.sh", 'w') as f:
+        with open(portable_dir / "run.sh", "w") as f:
             f.write(run_script)
 
         os.chmod(portable_dir / "run.sh", 0o755)
@@ -240,7 +270,7 @@ if %errorlevel% equ 0 (
 )
 """
 
-        with open(portable_dir / "run.bat", 'w') as f:
+        with open(portable_dir / "run.bat", "w") as f:
             f.write(batch_script)
 
         # Create ZIP file
@@ -248,8 +278,8 @@ if %errorlevel% equ 0 (
         installer_dir.mkdir(exist_ok=True)
 
         zip_path = installer_dir / "tpt_millennium_portable.zip"
-        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
-            for file_path in portable_dir.rglob('*'):
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zipf:
+            for file_path in portable_dir.rglob("*"):
                 if file_path.is_file():
                     zipf.write(file_path, file_path.relative_to(portable_dir.parent))
 
@@ -263,6 +293,7 @@ if %errorlevel% equ 0 (
     except Exception as e:
         print(f"❌ Portable package creation failed: {e}")
         return False
+
 
 def create_installer_package():
     """Create installer packages for all supported platforms."""
@@ -278,6 +309,7 @@ def create_installer_package():
 
     # Detect platform
     import platform
+
     system = platform.system().lower()
 
     print(f"Detected platform: {system}")
@@ -325,6 +357,7 @@ def create_installer_package():
     print("4. Verify all dependencies are included")
 
     return success_count > 0
+
 
 if __name__ == "__main__":
     print("Starting TPT Millennium Deployment Package Creation...")

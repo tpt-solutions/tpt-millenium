@@ -5,14 +5,26 @@ Four famous unsolved problems in number theory proposed by Edmund Landau in 1912
 """
 
 import math
-import numpy as np
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QSpinBox, QDoubleSpinBox, QTextEdit, QProgressBar, QGroupBox,
-    QCheckBox, QComboBox
-)
-from PyQt6.QtCore import QThread, pyqtSignal
 import time
+
+import numpy as np
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from utils.thread_guard import guard_run
 
 
 class LandauComputationThread(QThread):
@@ -31,6 +43,7 @@ class LandauComputationThread(QThread):
         self.is_running = True
         self.start_time = None
 
+    @guard_run
     def run(self):
         """Run the Landau's problem computation."""
         self.start_time = time.time()
@@ -63,10 +76,10 @@ class LandauComputationThread(QThread):
     def solve_problem(self):
         """Solve the selected Landau's problem."""
         problem_solvers = {
-            1: self.solve_problem_1,   # Goldbach's conjecture
-            2: self.solve_problem_2,   # Twin prime conjecture
-            3: self.solve_problem_3,   # Legendre's conjecture
-            4: self.solve_problem_4    # Primes of form n² + 1
+            1: self.solve_problem_1,  # Goldbach's conjecture
+            2: self.solve_problem_2,  # Twin prime conjecture
+            3: self.solve_problem_3,  # Legendre's conjecture
+            4: self.solve_problem_4,  # Primes of form n² + 1
         }
 
         if self.problem_number in problem_solvers:
@@ -122,10 +135,14 @@ class LandauComputationThread(QThread):
         results.append("")
         results.append(f"Range tested: 4 to {self.max_value}")
         results.append(f"Even numbers verified: {verified_count}")
-        results.append(f"Total even numbers tested: {len(range(4, self.max_value + 1, 2))}")
+        results.append(
+            f"Total even numbers tested: {len(range(4, self.max_value + 1, 2))}"
+        )
 
         if failed_numbers:
-            results.append(f"Failed numbers: {failed_numbers[:10]}...")  # Show first 10 failures
+            results.append(
+                f"Failed numbers: {failed_numbers[:10]}..."
+            )  # Show first 10 failures
         else:
             results.append("All even numbers verified ✓")
 
@@ -195,8 +212,12 @@ class LandauComputationThread(QThread):
             results.append(f"Twin prime density: {density:.2f}% of all primes")
 
         results.append("")
-        results.append("Note: The largest known twin prime pair has over 100,000 digits.")
-        results.append("The twin prime conjecture remains unproven, though it is widely")
+        results.append(
+            "Note: The largest known twin prime pair has over 100,000 digits."
+        )
+        results.append(
+            "The twin prime conjecture remains unproven, though it is widely"
+        )
         results.append("believed to be true. Zhang (2013) proved there are infinitely")
         results.append("many prime pairs differing by at most 70,000,000.")
 
@@ -264,9 +285,13 @@ class LandauComputationThread(QThread):
         for n in range(1, min(6, max_square)):  # Show first few examples
             lower = n * n
             upper = (n + 1) * (n + 1)
-            primes_in_interval = [p for p in primes if lower < p < upper][:3]  # Show up to 3 primes
+            primes_in_interval = [p for p in primes if lower < p < upper][
+                :3
+            ]  # Show up to 3 primes
             if primes_in_interval:
-                results.append(f"n={n}: {lower} < {', '.join(map(str, primes_in_interval))} < {upper}")
+                results.append(
+                    f"n={n}: {lower} < {', '.join(map(str, primes_in_interval))} < {upper}"
+                )
 
         results.append("")
         results.append("Note: Legendre's conjecture has been verified for n up to")
@@ -479,7 +504,11 @@ class LandauProblemsWidget(QWidget):
                 raise ValueError("Precision too low (min: 10)")
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -510,12 +539,12 @@ class LandauProblemsWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': f"Landau's Problem {self.problem_input.value()}",
-            'problem_number': self.problem_input.value(),
-            'max_value': self.max_input.value(),
-            'precision': self.precision_input.value(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": f"Landau's Problem {self.problem_input.value()}",
+            "problem_number": self.problem_input.value(),
+            "max_value": self.max_input.value(),
+            "precision": self.precision_input.value(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):
@@ -525,16 +554,16 @@ class LandauProblemsWidget(QWidget):
     def get_parameters(self):
         """Get current parameter values."""
         return {
-            'problem_number': self.problem_input.value(),
-            'max_value': self.max_input.value(),
-            'precision': self.precision_input.value()
+            "problem_number": self.problem_input.value(),
+            "max_value": self.max_input.value(),
+            "precision": self.precision_input.value(),
         }
 
     def set_parameters(self, parameters):
         """Set parameter values from saved data."""
-        if 'problem_number' in parameters:
-            self.problem_input.setValue(parameters['problem_number'])
-        if 'max_value' in parameters:
-            self.max_input.setValue(parameters['max_value'])
-        if 'precision' in parameters:
-            self.precision_input.setValue(parameters['precision'])
+        if "problem_number" in parameters:
+            self.problem_input.setValue(parameters["problem_number"])
+        if "max_value" in parameters:
+            self.max_input.setValue(parameters["max_value"])
+        if "precision" in parameters:
+            self.precision_input.setValue(parameters["precision"])

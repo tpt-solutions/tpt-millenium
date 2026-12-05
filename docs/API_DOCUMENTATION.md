@@ -100,57 +100,18 @@ Display the about dialog with application information.
 
 ## Problem Implementations
 
-### Base Classes
+### Templates and Registry
 
-#### `problems/base_widget.py`
+There are no base classes. The templates are standalone (see below), and the
+problem list lives in `problems/registry.py`.
 
-Base class for all mathematical problem widgets.
+#### `problems/registry.py`
 
-##### Class: `BaseProblemWidget`
+- `ProblemSpec(key, title, widget_path, status)`: one problem tab. `status` is `verified`, `heuristic` or `illustrative`.
+- `BUILTIN_PROBLEMS`: the eleven built-in problems.
+- `get_problem_specs()`: built-in problems plus any installed `tpt_millennium.problems` entry points.
 
-```python
-class BaseProblemWidget(QWidget):
-    def __init__(self, problem_name: str)
-```
-
-Abstract base class providing common functionality for all problem widgets.
-
-##### Methods
-
-###### `__init__(problem_name: str)`
-```python
-def __init__(self, problem_name: str) -> None
-```
-Initialize the base problem widget.
-
-- **Parameters**:
-  - `problem_name` (str): Name of the mathematical problem
-
-###### `get_results() -> Optional[Dict[str, Any]]`
-```python
-def get_results() -> Optional[Dict[str, Any]]
-```
-Get the current computation results for export.
-
-- **Returns**: Dictionary containing results data or None if no results available
-
-###### `start_computation() -> None`
-```python
-def start_computation() -> None
-```
-Abstract method to start the computation process.
-
-- **Raises**: NotImplementedError
-
-###### `stop_computation() -> None`
-```python
-def stop_computation() -> None
-```
-Abstract method to stop the current computation.
-
-- **Raises**: NotImplementedError
-
----
+### Problem Templates
 
 ### Riemann Hypothesis (`problems/riemann_zeros.py`)
 
@@ -434,7 +395,6 @@ Generate a detailed test report.
 
 - **PyQt6**: GUI framework
 - **numpy**: Numerical computations
-- **scipy**: Scientific computing
 - **matplotlib**: Plotting and visualization
 - **sympy**: Symbolic mathematics
 - **mpmath**: Arbitrary precision arithmetic
@@ -506,11 +466,10 @@ The application includes comprehensive benchmarking:
 
 To add a new mathematical problem:
 
-1. Create a new widget class inheriting from `BaseProblemWidget`
-2. Implement the computation thread
-3. Add problem-specific export format (optional)
-4. Update the main window to include the new tab
-5. Add tests for the new functionality
+1. Run `python scripts/new_problem.py "Problem Name"`. This creates the module, a test stub and a registry entry.
+2. Implement `compute()` on the computation thread. Call `self.check_stop()` inside long loops.
+3. Add parameters to the widget and set the status in `problems/registry.py`.
+4. Add tests for the new functionality.
 
 ### Template Classes
 

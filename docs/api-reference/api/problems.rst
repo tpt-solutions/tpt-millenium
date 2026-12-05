@@ -190,15 +190,10 @@ BSD Conjecture
    :undoc-members:
    :show-inheritance:
 
-Base Classes
-------------
+Templates
+---------
 
-All problem implementations inherit from common base classes:
-
-.. automodule:: problems.base_widget
-   :members:
-   :undoc-members:
-   :show-inheritance:
+There are no base classes. The templates are standalone and can be copied.
 
 .. automodule:: problems.computation_thread_template
    :members:
@@ -210,11 +205,6 @@ All problem implementations inherit from common base classes:
    :undoc-members:
    :show-inheritance:
 
-Problem Template
-----------------
-
-For implementing new mathematical problems:
-
 .. automodule:: problems.problem_template
    :members:
    :undoc-members:
@@ -222,35 +212,43 @@ For implementing new mathematical problems:
 
 **Implementation Guide:**
 
-1. Inherit from ``BaseProblemWidget``
-2. Implement required abstract methods
-3. Create computation thread inheriting from ``ComputationThreadTemplate``
-4. Add problem-specific parameters and validation
-5. Implement result export functionality
+1. Run ``python scripts/new_problem.py "Your Problem"`` to create the module, a test stub and a registry entry
+2. Implement ``compute()`` on the thread. Call ``self.check_stop()`` inside long loops so Stop and the timeout work
+3. Add parameters to the widget's ``build_parameters()`` and pass them to ``create_thread()``
+4. Set the problem's status in ``problems/registry.py`` (``verified``, ``heuristic`` or ``illustrative``)
 
-**Example Template:**
+**Example:**
 
 .. code-block:: python
 
-   from problems.base_widget import BaseProblemWidget
-   from problems.computation_thread_template import ComputationThreadTemplate
+   from problems.computation_thread_template import ProblemComputationThread
+   from problems.widget_template import ProblemWidget
 
-   class MyProblemWidget(BaseProblemWidget):
-       def __init__(self):
-           super().__init__("My Problem")
-           # Add problem-specific UI elements
+   class MyComputationThread(ProblemComputationThread):
+       def compute(self):
+           total = 0
+           for n in range(1, self.parameters["limit"] + 1):
+               self.check_stop()
+               total += n
+           return f"Sum: {total}"
 
-       def create_computation_thread(self):
-           return MyComputationThread(*self.get_parameters())
+   class MyProblemWidget(ProblemWidget):
+       TITLE = "My Problem"
 
-   class MyComputationThread(ComputationThreadTemplate):
-       def run_computation(self):
-           # Implement your mathematical algorithm
-           pass
+       def create_thread(self, **parameters):
+           timeout = parameters.pop("timeout", 300)
+           return MyComputationThread(timeout_seconds=timeout, **parameters)
 
-       def get_results(self):
-           # Return computation results
-           pass
+Problem Registry
+----------------
+
+.. automodule:: problems.registry
+   :members:
+   :show-inheritance:
+
+Adding a problem to the registry makes it appear as a tab. Packages can add
+problems through the ``tpt_millennium.problems`` entry point group.
+
 
 Mathematical Constants
 ----------------------
@@ -376,10 +374,8 @@ All problems support multiple export formats:
    exporter = ResultExporter()
 
    # Export to different formats
-   exporter.export_to_json(results, "computation_results.json")
-   exporter.export_to_csv(results, "computation_results.csv")
-   exporter.export_to_latex(results, "computation_results.tex")
-   exporter.export_to_pdf(results, "computation_results.pdf")
+   # Writes JSON, CSV, PDF and LaTeX files to exports/
+   exporter.export_results(results, "Problem Name")
 
 **Supported Formats:**
 
@@ -441,28 +437,11 @@ Extending the Framework
 **Adding New Problems:**
 
 1. Create problem module in ``problems/`` directory
-2. Implement widget class inheriting from ``BaseProblemWidget``
-3. Implement computation thread inheriting from ``ComputationThreadTemplate``
+2. Implement a widget based on ``ProblemWidget`` (see Templates)
+3. Implement a computation thread based on ``ProblemComputationThread``
 4. Add problem to main GUI tab system
 5. Create unit tests and documentation
 6. Update mathematical background documentation
-
-**Plugin Architecture:**
-
-Future versions will support plugin-based problem extensions:
-
-.. code-block:: python
-
-   # Plugin interface (planned)
-   class ProblemPlugin:
-       def get_problem_name(self):
-           pass
-
-       def create_widget(self):
-           pass
-
-       def get_mathematical_description(self):
-           pass
 
 Best Practices
 --------------

@@ -5,15 +5,27 @@ Selected problems and conjectures from Jovan Karamata's work in analytic number 
 """
 
 import math
-import numpy as np
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QSpinBox, QDoubleSpinBox, QTextEdit, QProgressBar, QGroupBox,
-    QCheckBox, QComboBox
-)
-from PyQt6.QtCore import QThread, pyqtSignal
 import time
+
 import mpmath as mp
+import numpy as np
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from utils.thread_guard import guard_run
 
 
 class KaramataComputationThread(QThread):
@@ -35,6 +47,7 @@ class KaramataComputationThread(QThread):
         # Set mpmath precision
         mp.mp.dps = self.precision
 
+    @guard_run
     def run(self):
         """Run the Karamata's problem computation."""
         self.start_time = time.time()
@@ -67,12 +80,12 @@ class KaramataComputationThread(QThread):
     def solve_problem(self):
         """Solve the selected Karamata's problem."""
         problem_solvers = {
-            1: self.solve_problem_1,   # Prime number theorem verification
-            2: self.solve_problem_2,   # Riemann zeta function zeros
-            3: self.solve_problem_3,   # Mertens' theorems
-            4: self.solve_problem_4,   # Chebyshev's bias
-            5: self.solve_problem_5,   # Distribution of prime gaps
-            6: self.solve_problem_6    # Karamata's Tauberian theorems
+            1: self.solve_problem_1,  # Prime number theorem verification
+            2: self.solve_problem_2,  # Riemann zeta function zeros
+            3: self.solve_problem_3,  # Mertens' theorems
+            4: self.solve_problem_4,  # Chebyshev's bias
+            5: self.solve_problem_5,  # Distribution of prime gaps
+            6: self.solve_problem_6,  # Karamata's Tauberian theorems
         }
 
         if self.problem_number in problem_solvers:
@@ -102,7 +115,7 @@ class KaramataComputationThread(QThread):
         # Compute π(x) and x/ln(x) for various x
         test_points = []
         for i in range(1, int(math.log10(self.max_value)) + 1):
-            x = 10 ** i
+            x = 10**i
             if x <= self.max_value:
                 pi_x = sum(1 for p in primes if p <= x)
                 li_x = x / math.log(x) if x > 1 else 0
@@ -134,7 +147,9 @@ class KaramataComputationThread(QThread):
         results.append("")
         results.append("Note: The logarithmic integral li(x) provides a better")
         results.append("approximation than x/ln(x). The prime number theorem")
-        results.append("was proved independently by Hadamard and de la Vallée-Poussin in 1896.")
+        results.append(
+            "was proved independently by Hadamard and de la Vallée-Poussin in 1896."
+        )
 
         return results
 
@@ -159,7 +174,9 @@ class KaramataComputationThread(QThread):
         zeros_found = []
         search_points = 100  # Number of test points per imaginary part
 
-        for n in range(1, min(20, self.max_value // 1000 + 1)):  # Search up to t = max_value/1000
+        for n in range(
+            1, min(20, self.max_value // 1000 + 1)
+        ):  # Search up to t = max_value/1000
             if not self.is_running:
                 break
 
@@ -189,7 +206,9 @@ class KaramataComputationThread(QThread):
 
         results.append("Riemann Zeta Function Zeros Search:")
         results.append("")
-        results.append(f"Search range: t = 0 to {min(40, self.max_value // 1000 * 2 * math.pi):.1f}")
+        results.append(
+            f"Search range: t = 0 to {min(40, self.max_value // 1000 * 2 * math.pi):.1f}"
+        )
         results.append(f"Zeros found on critical line: {len(zeros_found)}")
 
         if zeros_found:
@@ -242,7 +261,7 @@ class KaramataComputationThread(QThread):
             if p > self.max_value:
                 break
 
-            current_product *= (1.0 - 1.0/p)
+            current_product *= 1.0 - 1.0 / p
 
             if i % 10 == 0:  # Record every 10th prime
                 mertens_products.append((p, current_product))
@@ -286,7 +305,9 @@ class KaramataComputationThread(QThread):
         self.status_updated.emit("Analyzing prime distribution...")
 
         # Generate primes up to max_value
-        primes = [p for p in self.sieve_of_eratosthenes(self.max_value) if p > 2]  # Exclude 2
+        primes = [
+            p for p in self.sieve_of_eratosthenes(self.max_value) if p > 2
+        ]  # Exclude 2
 
         # Count primes in different residue classes modulo 4
         mod4_counts = {1: 0, 3: 0}
@@ -329,7 +350,9 @@ class KaramataComputationThread(QThread):
         results.append("Note: Chebyshev's bias refers to the observed excess")
         results.append("of primes congruent to 3 modulo 4. While the bias")
         results.append("is well-documented, no satisfactory explanation exists.")
-        results.append("Karamata contributed to the analytic theory related to this phenomenon.")
+        results.append(
+            "Karamata contributed to the analytic theory related to this phenomenon."
+        )
 
         return results
 
@@ -419,7 +442,9 @@ class KaramataComputationThread(QThread):
         results.append("Karamata's Tauberian Theorems:")
         results.append("")
         results.append("Tauberian theorems relate the asymptotic behavior of")
-        results.append("sequences to analytic properties of their generating functions.")
+        results.append(
+            "sequences to analytic properties of their generating functions."
+        )
         results.append("")
         results.append("Example: If a_n → L, then the generating function")
         results.append("∑ a_n z^n has radius of convergence related to L.")
@@ -598,7 +623,11 @@ class KaramataProblemsWidget(QWidget):
                 raise ValueError("Precision too low (min: 15)")
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -629,12 +658,12 @@ class KaramataProblemsWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': f"Karamata's Problem {self.problem_input.value()}",
-            'problem_number': self.problem_input.value(),
-            'max_value': self.max_input.value(),
-            'precision': self.precision_input.value(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": f"Karamata's Problem {self.problem_input.value()}",
+            "problem_number": self.problem_input.value(),
+            "max_value": self.max_input.value(),
+            "precision": self.precision_input.value(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):
@@ -644,16 +673,16 @@ class KaramataProblemsWidget(QWidget):
     def get_parameters(self):
         """Get current parameter values."""
         return {
-            'problem_number': self.problem_input.value(),
-            'max_value': self.max_input.value(),
-            'precision': self.precision_input.value()
+            "problem_number": self.problem_input.value(),
+            "max_value": self.max_input.value(),
+            "precision": self.precision_input.value(),
         }
 
     def set_parameters(self, parameters):
         """Set parameter values from saved data."""
-        if 'problem_number' in parameters:
-            self.problem_input.setValue(parameters['problem_number'])
-        if 'max_value' in parameters:
-            self.max_input.setValue(parameters['max_value'])
-        if 'precision' in parameters:
-            self.precision_input.setValue(parameters['precision'])
+        if "problem_number" in parameters:
+            self.problem_input.setValue(parameters["problem_number"])
+        if "max_value" in parameters:
+            self.max_input.setValue(parameters["max_value"])
+        if "precision" in parameters:
+            self.precision_input.setValue(parameters["precision"])

@@ -1,0 +1,228 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document http://www.reportlab.com
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R /F3 4 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/BaseFont /Symbol /Name /F3 /Subtype /Type1 /Type /Font
+>>
+endobj
+5 0 obj
+<<
+/Contents 10 0 R /MediaBox [ 0 0 612 792 ] /Parent 9 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/Contents 11 0 R /MediaBox [ 0 0 612 792 ] /Parent 9 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+7 0 obj
+<<
+/PageMode /UseNone /Pages 9 0 R /Type /Catalog
+>>
+endobj
+8 0 obj
+<<
+/Author (\(anonymous\)) /CreationDate (D:20261206030856+13'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20261206030856+13'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
+  /Subject (\(unspecified\)) /Title (\(anonymous\)) /Trapped /False
+>>
+endobj
+9 0 obj
+<<
+/Count 2 /Kids [ 5 0 R 6 0 R ] /Type /Pages
+>>
+endobj
+10 0 obj
+<<
+/Length 2848
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+1 0 0 1 78 692 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 6 Tm /F2 16 Tf 22 TL (Computational Results: Waring's Problem) Tj T* ET
+Q
+Q
+q
+1 0 0 1 78 650 cm
+Q
+q
+1 0 0 1 78 620 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Report Information) Tj T* ET
+Q
+Q
+q
+1 0 0 1 106 510 cm
+q
+.827451 .827451 .827451 rg
+n 0 90 100 -90 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 6 77 Tm (Generated) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 106 77 Tm (2026-12-06T03:08:56) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 6 59 Tm (Software) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 106 59 Tm (TPT Millennium v1.0.0) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 6 41 Tm (Software version) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 106 41 Tm (1.0.0) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 6 23 Tm (Precision) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 106 23 Tm (not specified) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 6 5 Tm (Problem) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 106 5 Tm (Waring's Problem) Tj T* ET
+q
+1 J
+1 j
+0 0 0 RG
+1 w
+n 0 90 m 400 90 l S
+n 0 0 m 400 0 l S
+n 0 0 m 0 90 l S
+n 400 0 m 400 90 l S
+n 0 72 m 400 72 l S
+n 0 54 m 400 54 l S
+n 0 36 m 400 36 l S
+n 0 18 m 400 18 l S
+n 100 0 m 100 90 l S
+Q
+Q
+Q
+q
+1 0 0 1 78 490 cm
+Q
+q
+1 0 0 1 78 460 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Computation Parameters) Tj T* ET
+Q
+Q
+q
+1 0 0 1 106 386 cm
+q
+.678431 .847059 .901961 rg
+n 0 54 150 -54 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 6 41 Tm (K) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 156 41 Tm (2) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 6 23 Tm (Max N) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 156 23 Tm (50) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 6 5 Tm (Check Existing) Tj T* ET
+0 0 0 rg
+BT 1 0 0 1 156 5 Tm (False) Tj T* ET
+q
+1 J
+1 j
+0 0 0 RG
+1 w
+n 0 54 m 400 54 l S
+n 0 0 m 400 0 l S
+n 0 0 m 0 54 l S
+n 400 0 m 400 54 l S
+n 0 36 m 400 36 l S
+n 0 18 m 400 18 l S
+n 150 0 m 150 54 l S
+Q
+Q
+Q
+q
+1 0 0 1 78 366 cm
+Q
+q
+1 0 0 1 78 336 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Computational Results) Tj T* ET
+Q
+Q
+q
+1 0 0 1 78 88 cm
+q
+BT 1 0 0 1 0 218 Tm 12 TL /F1 10 Tf 0 0 0 rg (Starting Waring's Problem Analysis) Tj  T* (Power k = 2) Tj  T* (Testing up to n = 50) Tj  T*  T* (Computed g\(2\) ) Tj /F3 10 Tf 12 TL (\243) Tj /F1 10 Tf 12 TL ( 4 for n ) Tj /F3 10 Tf 12 TL (\243) Tj /F1 10 Tf 12 TL ( 50) Tj  T* (Computation time: 0.00 seconds) Tj  T*  T* (Distribution of terms needed:) Tj  T* (1 terms: 7 numbers \(14.0%\)) Tj  T* (2 terms: 17 numbers \(34.0%\)) Tj  T* (3 terms: 19 numbers \(38.0%\)) Tj  T* (4 terms: 7 numbers \(14.0%\)) Tj  T*  T* (INTERESTING FINDINGS:) Tj  T* (\177 Available 2-th powers up to 50: [1, 4, 9, 16, 25, 36, 49]) Tj  T* (\(Largest base: 7, total powers: 7\)) Tj  T* (\177 Theoretical upper bound g\(2\) ) Tj /F3 10 Tf 12 TL (\243) Tj /F1 10 Tf 12 TL ( 12 \(rough estimate\)) Tj  T* (\177 Numbers requiring maximum 4 terms: [7, 15, 23, 28, 31, 39, 47]) Tj  T* (\177 Perfect 2-th powers found: [1, 4, 9, 16, 25, 36, 49]) Tj T* ET
+Q
+Q
+ 
+endstream
+endobj
+11 0 obj
+<<
+/Length 931
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+1 0 0 1 78 438 cm
+q
+BT 1 0 0 1 0 266 Tm 12 TL /F1 10 Tf 0 0 0 rg  T*  T* (Example representations \(optimal decompositions\):) Tj  T* (1 = 1^2 \(1 terms\)) Tj  T* (2 = 1^2 + 1^2 \(2 terms\)) Tj  T* (3 = 1^2 + 1^2 + 1^2 \(3 terms\)) Tj  T* (4 = 2^2 \(1 terms\)) Tj  T* (5 = 1^2 + 2^2 \(2 terms\)) Tj  T* (6 = 1^2 + 1^2 + 2^2 \(3 terms\)) Tj  T* (7 = 1^2 + 1^2 + 1^2 + 2^2 \(4 terms\)) Tj  T* (8 = 2^2 + 2^2 \(2 terms\)) Tj  T* (9 = 3^2 \(1 terms\)) Tj  T* (10 = 1^2 + 3^2 \(2 terms\)) Tj  T* (11 = 1^2 + 1^2 + 3^2 \(3 terms\)) Tj  T* (12 = 2^2 + 2^2 + 2^2 \(3 terms\)) Tj  T* (13 = 2^2 + 3^2 \(2 terms\)) Tj  T* (14 = 1^2 + 2^2 + 3^2 \(3 terms\)) Tj  T* (15 = 1^2 + 1^2 + 2^2 + 3^2 \(4 terms\)) Tj  T* (16 = 4^2 \(1 terms\)) Tj  T* (17 = 1^2 + 4^2 \(2 terms\)) Tj  T* (18 = 3^2 + 3^2 \(2 terms\)) Tj  T* (19 = 1^2 + 3^2 + 3^2 \(3 terms\)) Tj  T* (20 = 2^2 + 4^2 \(2 terms\)) Tj T* ET
+Q
+Q
+ 
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000073 00000 n 
+0000000124 00000 n 
+0000000231 00000 n 
+0000000343 00000 n 
+0000000420 00000 n 
+0000000614 00000 n 
+0000000808 00000 n 
+0000000876 00000 n 
+0000001159 00000 n 
+0000001224 00000 n 
+0000004124 00000 n 
+trailer
+<<
+/ID 
+[<3c30ae6bdcaeb78ee67c136c5d721915><3c30ae6bdcaeb78ee67c136c5d721915>]
+% ReportLab generated PDF document -- digest (http://www.reportlab.com)
+
+/Info 8 0 R
+/Root 7 0 R
+/Size 12
+>>
+startxref
+5106
+%%EOF

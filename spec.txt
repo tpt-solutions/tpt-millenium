@@ -1,0 +1,574 @@
+TPT MILLENNIUM - DESIGN SPECIFICATION
+=====================================
+
+Document status : As-built specification, derived from the source tree at commit 7978db4 (branch master).
+Product         : TPT Millennium (Theoretical Problems Toolkit), version 1.0.0
+Licence         : MIT
+Platform        : Desktop (Windows, macOS, Linux), Python 3.8+, PyQt6
+Last reviewed   : 2026-12-06
+
+Where this document describes behaviour that the code does not deliver, it says so in
+section 12 ("Known Gaps and Discrepancies"). Treat section 12 as the backlog of corrections.
+
+
+1. PURPOSE AND SCOPE
+--------------------
+
+TPT Millennium is a single-user desktop application that provides a GUI for running
+computational experiments on eleven open or well-known problems in mathematics: the
+Riemann Hypothesis, Birch-Swinnerton-Dyer, Yang-Mills mass gap, Navier-Stokes,
+Hodge conjecture, P vs NP (the six open Millennium problems), plus Hilbert's 16th,
+Smale's problems, Landau's problems, Karamata's problems and Waring's problem.
+
+Goals
+- Give students, researchers and enthusiasts a single place to run numerical experiments
+  on these problems without writing code.
+- Keep every computation responsive: long-running work happens off the GUI thread,
+  can be stopped, and is bounded by a timeout.
+- Make results reproducible and exportable (JSON, CSV, PDF, LaTeX) with the parameters
+  that produced them.
+
+Non-goals
+- The application does not prove or disprove any conjecture. Its output is numerical
+  evidence, and the UI is written to say so.
+- It is not a general computer-algebra system or a plugin platform (see section 12).
+- No network service, multi-user access, or cloud storage.
+
+
+2. GLOSSARY
+-----------
+
+Problem tab      One of the eleven tabs in the left-hand pane of the main window.
+Problem widget   The QWidget subclass that builds a problem tab (inputs, Start/Stop, results).
+Computation thread
+                 A QThread subclass that performs the numerical work and reports via Qt signals.
+Session          A saved snapshot of a problem's parameters and state (JSON file).
+History entry    A record of a finished computation, kept in the history store (max 100).
+Recovery state   A saved in-progress computation state that can be reloaded after a crash.
+Result dict      The dictionary of results passed from a computation to the exporter.
+
+
+3. TECHNOLOGY STACK
+-------------------
+
+Runtime
+- Python 3.8+ (CI matrix: 3.8 to 3.12; Docker image: 3.11)
+- PyQt6 >= 6.5 (GUI, threads, signals, timers)
+- numpy, sympy, mpmath, gmpy2 (numerics and arbitrary precision)
+- matplotlib, pandas (plotting and tabular handling; each imported in one module)
+- reportlab (PDF export), psutil (system resource checks)
+- scipy, openpyxl, requests are listed in requirements.txt but not imported anywhere in
+  the tree. See section 12.14.
+
+Optional, not in default install
+- cupy, pyopencl, numba: GPU back ends, listed commented-out in requirements.txt. GPU code
+  paths in utils/gpu_accelerator.py import them lazily and fall back to CPU.
+
+Build and delivery
+- PyInstaller single-file executable (CI builds per OS).
+- Docker image based on python:3.11-slim (docker-compose.yml, Dockerfile).
+- MkDocs for the user and developer docs; Sphinx for the API reference (docs/api-reference).
+
+Testing and quality
+- unittest test suites under tests/ run by run_tests.py; pytest is also supported.
+- CI lint: flake8, black, isort, mypy (see section 10).
+
+
+4. REPOSITORY LAYOUT
+--------------------
+
+main.py                     Entry point. Creates QApplication, shows MainWindow.
+gui/main_window.py          MainWindow: tabs, menus, shortcuts, results pane, session,
+                            history, recovery and theme actions (about 1,200 lines).
+problems/                   One module per problem, plus shared base classes and templates:
+  base_widget.py            BaseComputationThread and BaseProblemWidget (shared base classes).
+  problem_template.py,
+  widget_template.py,
+  computation_thread_template.py
+                            Templates for new problems. Only the templates subclass
+                            BaseProblemWidget / BaseComputationThread.
+  riemann_zeros.py, bsd_conjecture.py, waring_problem.py, p_vs_np.py, yang_mills.py,
+  navier_stokes.py, hodge_conjecture.py, hilbert_16th.py, smale_problems.py,
+  landau_problems.py, karamata_problems.py
+utils/                      Cross-cutting services (section 7).
+tests/                      test_mathematical.py (numerical checks), test_utils.py (services).
+test_app.py, gui_test.py    Top-level manual or smoke-test scripts.
+run_tests.py                Test runner with JSON report output.
+benchmark.py                Timing harness for the problem modules.
+create_installer.py         Packaging helper.
+docs/                       MkDocs sources, tutorials, math background, API reference.
+.github/workflows/ci.yml    CI/CD pipeline.
+requirements.txt            Runtime dependencies.
+Dockerfile, docker-compose.yml, .dockerignore
+mkdocs.yml                  Documentation site config.
+
+Runtime directories (created on first use, relative to the current working directory):
+  exports/   result files        logs/       rotating log files
+  sessions/  saved sessions      history/    computation history
+  recovery/  recovery states     themes/     theme definitions
+
+
+5. ARCHITECTURE
+---------------
+
+5.1 Overview
+
+    main.py
+       |
+       v
+    MainWindow (gui/main_window.py)
+       |-- QSplitter (horizontal)
+       |     |-- Left:  QTabWidget with 11 problem widgets
+       |     |-- Right: results QTextEdit (with interpretation guide) + status bar
+       |-- Menu bar: File, Session, History, Recovery, View, Help
+       |-- Shortcuts (section 6.4)
+       |
+       |-- uses utils/* services (exporter, session, history, recovery, logger, theme)
+       |
+       v
+    Problem widget (one per tab)
+       |-- parameter controls, Start / Stop / Export buttons
+       |-- starts -> Computation thread (QThread)
+                       |-- emits: progress_updated(int), status_updated(str),
+                       |          result_ready(str), finished_signal()
+                       |-- returns results to widget -> MainWindow results pane
+
+5.2 Concurrency model
+
+- The GUI runs on the main thread. Each computation runs on its own QThread instance.
+- Threads communicate only through Qt signals, which Qt delivers to the GUI thread safely.
+- Only one computation runs per problem tab at a time (widget checks thread.isRunning()).
+  The main window's Start button is disabled while a computation is active.
+- Cancellation is cooperative. Stop() sets an is_running flag (or requests interruption),
+  and the computation loop checks it between iterations. A long single operation (for
+  example, one large mpmath evaluation) cannot be interrupted until it returns.
+
+5.3 Widget pattern
+
+Each problem has a widget that:
+1. Shows a title and a plain-language "what are we looking for?" description.
+2. Shows a "Computation Parameters" group with validated inputs (QSpinBox, QLineEdit, etc.).
+3. Validates inputs in start_computation() and shows a QMessageBox on invalid input.
+   Example (riemann_zeros.py): start height in [0, 1e15], zeros in [1, 10000],
+   precision in [10, 100] digits.
+4. Creates the computation thread, connects its signals, and starts it.
+5. Provides get_results() for export and clear_results() for reset.
+
+Note: the eleven production widgets implement this pattern directly on QWidget. They do
+not use BaseProblemWidget. See section 12.
+
+5.4 Computation thread pattern
+
+- Subclass QThread; define the signals listed in 5.1.
+- Put all long-running work in run(). Emit progress_updated(int 0-100) and
+  status_updated(str) at intervals, and result_ready(str) once at the end.
+- Check the cancel flag inside loops.
+- Keep no Qt widget access inside the thread.
+
+The shared BaseComputationThread (problems/base_widget.py) adds a standard run() wrapper
+that catches exceptions, emits error_occurred, and sets a timeout. Only the templates
+use it today.
+
+
+6. USER INTERFACE
+-----------------
+
+6.1 Main window layout
+
+- Window title: "TPT Millennium - Theoretical Problems Toolkit". Default size 1200 x 800.
+- Left pane (min. width 400 px): problem tabs, in this order:
+    Riemann Hypothesis, Birch-Swinnerton-Dyer, Waring's Problem, P vs NP,
+    Yang-Mills Mass Gap, Navier-Stokes Equations, Hodge Conjecture,
+    Hilbert's 16th Problem, Smale's Problems, Landau's Problems, Karamata's Problems.
+- Right pane: "Computational Results" heading and a read-only text area (Consolas 10 pt).
+  On startup it shows an interpretation guide explaining what counts as a noteworthy
+  result for each problem (for example, a zero off the critical line would disprove RH).
+  The guide is replaced by results on the first update.
+- Results highlighting: lines containing alert markers are highlighted. When a result
+  contains a marker (for example a rocket, party or star emoji), the pane adds a
+  "POTENTIAL DISCOVERY DETECTED" banner. This is a presentation aid only and is not a
+  mathematical test.
+- Status bar: short operation messages ("Computing...", "Stopped", error messages).
+
+6.2 Menus
+
+File     Export Results... | Exit
+Session  Save Session... (Ctrl+S) | Load Session... (Ctrl+L) | Manage Sessions...
+History  View History... (Ctrl+H) | Export History... | Clear History
+Recovery Recover Computation... | Cleanup Old Recovery Files
+View     Theme > (one entry per available theme, then Toggle Light/Dark (Ctrl+D))
+Help     About (F1)
+
+6.3 Dialogs
+
+- Session, history and recovery management use list dialogs with detail panes.
+- Export uses a file dialog and then the ResultExporter (section 7.1).
+- Error dialogs use QMessageBox.warning with a short message. Full tracebacks go to the log.
+
+6.4 Keyboard shortcuts
+
+Ctrl+R   Start computation (current tab)
+Ctrl+T   Stop computation (current tab)
+Ctrl+E   Export results
+Ctrl+1 .. Ctrl+9   Switch to problem tab 1 to 9
+Ctrl+S / Ctrl+L / Ctrl+H / Ctrl+D / Ctrl+Q / F1   As listed in 6.2 and 6.4
+
+6.5 Interaction rules
+
+- Start is disabled while a computation runs; Stop is enabled only then.
+- Export is blocked when there are no results ("No Results" warning).
+- Tooltips are provided on all parameter controls.
+- Errors are shown to the user in plain language. Stack traces are not shown in dialogs.
+
+6.6 Theming
+
+- ThemeManager loads theme definitions (dict of colours and style values) from themes/.
+- Light and dark themes are supported, with a toggle. Theme choice is applied to the
+  main window through apply_theme_to_widget(). Problem widgets are not themed individually.
+- Problem widgets also contain some inline stylesheets (for example the description
+  box). These are not yet fully theme-aware. See section 12.
+
+
+7. SERVICES (utils/)
+--------------------
+
+7.1 ResultExporter (result_exporter.py)
+- Entry point: export_results(results_data, problem_name) -> bool.
+- Writes into ./exports/ with a timestamped base name: <Problem_Name>_<YYYYmmdd_HHMMSS>.
+- Standard formats: JSON, CSV, PDF (reportlab), LaTeX (.tex, with escaping).
+- Problem-specific formats selected by problem name: Riemann, BSD, Waring, prime-related
+  (Landau, and names containing "goldbach" or "twin"), and Smale.
+- Returns False on empty input; catches exceptions and prints an error message.
+- Exports are timestamped. Whether each format carries the full parameter set is not
+  verified here; see the requirement in 9.3.
+
+7.2 SessionManager (session_manager.py)
+- Saves, loads, lists and deletes session JSON files in ./sessions/.
+- A session holds the problem name and parameters, plus optional extra data.
+- Module-level helpers (save_session, load_session, list_sessions) wrap a singleton.
+
+7.3 ComputationHistory (computation_history.py)
+- Keeps up to 100 entries (max_entries), stored in ./history/. Oldest entries are dropped.
+- Supports recent-entry listing, search by problem, lookup by ID, statistics, and export
+  as JSON.
+
+7.4 ComputationRecovery (computation_history.py)
+- Saves in-progress state under ./recovery/ so that an interrupted computation can be
+  listed and reloaded. Files older than 7 days are removed by the cleanup action.
+
+7.5 ErrorLogger (error_logger.py)
+- Rotating file log in ./logs/ (1 MB per file, 5 backups).
+- Logs system info at startup, user actions, computation start/end/errors, exports.
+- get_recent_errors() and cleanup_old_logs(days_to_keep=30) support the UI and maintenance.
+- Module-level functions (log_error, log_info, log_computation_start, etc.) wrap a singleton.
+
+7.6 ThemeManager (theme_manager.py)
+- Loads and saves themes, reports available themes, sets and toggles the current theme,
+  and returns a stylesheet for a theme.
+
+7.7 Performance helpers
+- ProgressEstimator / AdaptiveProgressEstimator (progress_estimator.py): estimate
+  remaining time from observed throughput and format progress messages.
+- MemoryMonitor, MemoryEfficientArray, StreamingProcessor, ComputationCache and
+  OptimizedLattice (memory_optimizer.py): memory-aware helpers.
+  Currently used by navier_stokes.py only.
+- GPUAccelerator and the GPU computation classes (gpu_accelerator.py): optional
+  CuPy or PyOpenCL back end with CPU fallback. Currently used by navier_stokes.py only.
+
+
+8. PROBLEM MODULES
+------------------
+
+Each entry gives: the module, the implemented method (as the code shows it), and the
+output the user should expect. Method descriptions follow the code, not the marketing text.
+
+8.1 Riemann Hypothesis (riemann_zeros.py)
+- Input: start height t (default 1e9, max 1e15), number of zeros (1 to 10000),
+  precision in digits (10 to 100).
+- Method: Gram-point-based search intervals (per the code's comments); each candidate is checked by evaluating
+  mpmath.zeta(1/2 + it) directly, with sign-change checks around t and a small threshold
+  on |zeta|. Also reports spacing statistics and von Mangoldt / Skewes-type estimates.
+- Note: the docstring and results text describe an "Odlyzko-Schonhage" algorithm. The
+  code does not implement the fast Odlyzko-Schonhage evaluation; it calls mpmath.zeta
+  directly. See section 12.
+- Output: zeros found on the critical line with their heights and residuals. The results
+  text treats any zero off the line as a potential counterexample.
+
+8.2 Birch-Swinnerton-Dyer (bsd_conjecture.py)
+- Computes L-function values and rank data for elliptic curves (module docstring).
+- Per-curve timeout of 600 s.
+- Output: L-function and rank results for the curves processed.
+
+8.3 Waring's Problem (waring_problem.py)
+- Computes the Waring number g(k): the least s such that every positive integer is a sum
+  of at most s k-th powers (module docstring).
+- Output: computed values and bounds for g(k) at the chosen k.
+
+8.4 P vs NP (p_vs_np.py)
+- Largest module (about 2,250 lines). Explores the question through complexity analysis,
+  reduction verification and class-separation experiments (module docstring).
+- The docstring states that this is exploratory and does not resolve the question.
+
+8.5 Yang-Mills Mass Gap (yang_mills.py)
+- Self-described as a simplified lattice gauge theory simulation.
+- Output: simulation results for the mass-gap estimate. Not a rigorous construction of
+  quantum Yang-Mills theory.
+
+8.6 Navier-Stokes (navier_stokes.py)
+- Self-described as a simplified CFD simulation.
+- Constructor: NavierStokesComputationThread(grid_size, reynolds_number, time_steps,
+  viscosity, inlet_velocity, use_gpu=True, use_memory_opt=True). inlet_velocity is required.
+- Uses gpu_accelerator and memory_optimizer when available.
+- Output: simulation summaries.
+
+8.7 Hodge Conjecture (hodge_conjecture.py)
+- Algebraic cycle computations on complex projective manifolds (module docstring).
+- Output: cycle computation results.
+
+8.8 Hilbert's 16th Problem (hilbert_16th.py)
+- Limit-cycle bounds for polynomial vector fields (module docstring).
+- Output: bound computations for the chosen parameters.
+
+8.9 Smale's Problems (smale_problems.py)
+- A selection from Smale's 1998 list of 18 problems, with computational experiments.
+
+8.10 Landau's Problems (landau_problems.py)
+- The four Landau problems from 1912 (module docstring).
+- Output: computed results within user-chosen limits.
+
+8.11 Karamata's Problems (karamata_problems.py)
+- Selected analytic number theory problems and conjectures. Uses mpmath at a set precision.
+
+8.12 Common behaviour for problem modules
+- The shared template defaults to a 300 s timeout, but that timeout does not work
+  (section 12.2). Only BSD sets its own timeout (600 s per curve) that was reviewed.
+  Other modules' timeout handling was not reviewed.
+- Results are plain text in result_ready, and structured dicts for export.
+
+
+9. CROSS-CUTTING REQUIREMENTS
+-----------------------------
+
+9.1 Input validation
+- All numeric inputs are range-checked before a computation starts. Out-of-range input
+  never reaches the numerical code.
+
+9.2 Error handling
+- Exceptions inside a computation thread are caught, logged with a traceback, and shown
+  as a short message. The application stays open.
+- Export and session failures return False or show a warning. They do not crash.
+
+9.3 Reproducibility
+- Exports and sessions should store all input parameters and a timestamp, and the
+  software version. Current coverage of this requirement is not verified (section 12.15).
+- Precision settings are part of the parameter set.
+
+9.4 Logging
+- All computations, errors, exports and user actions are logged to ./logs/.
+
+9.5 Persistence
+- Files are written relative to the current working directory. This is simple but means
+  that running the app from a different folder creates new exports, logs and sessions
+  there. See section 12.
+
+9.6 Cross-platform
+- Target: Windows, macOS and Linux. Paths use pathlib in the utilities.
+
+9.7 Performance targets (claimed in README; not verified by the repo's test suite)
+- The UI thread must not block on computation (required by the design in 5.2).
+- Memory use is bounded by parameter validation and the memory helpers. The helpers are
+  used only by the Navier-Stokes module.
+
+9.8 Security and safety
+- No networking code was found in the tree (no requests, urllib or socket imports).
+- Session and recovery files are JSON. Loading a session must not execute code.
+
+
+10. TESTING, CI AND DELIVERY
+----------------------------
+
+10.1 Tests
+- tests/test_mathematical.py: numerical tests for Riemann, BSD, Waring, Landau and Smale.
+- tests/test_utils.py: tests for the exporter, progress estimator and error logger.
+- About 33 test functions in total.
+- Run: python run_tests.py (unittest discovery; writes a JSON report), or
+  python -m pytest tests/ -v.
+- Status: not run as part of this document. The local environment used to write this
+  spec does not have PyQt6 installed, so the tests were not executed. The tests import
+  the problem modules, which import PyQt6, so they need the runtime dependencies.
+
+10.2 CI (.github/workflows/ci.yml)
+- Test job: Ubuntu, Windows and macOS, Python 3.8 to 3.12.
+- Lint job: flake8 (hard failure on syntax errors and undefined names; advisory on the
+  rest), black --check, isort --check-only, mypy.
+- Build job: PyInstaller --onefile --windowed on each OS, plus a portable zip.
+- Release job: on pushes to main, creates a GitHub release.
+- Docker job: on pushes to main, builds and pushes an image.
+- Docs job: on pushes to main, builds MkDocs and publishes to GitHub Pages.
+
+10.3 Delivery
+- Local: pip install -r requirements.txt, then python main.py.
+- Docker: docker-compose up --build (runs main.py in offscreen mode; no GUI is shown).
+- Executable: PyInstaller build artifacts.
+
+10.4 Versioning
+- Version string is 1.0.0 in main.py, the About dialog, and Docker labels. Keep them in sync
+  when releasing.
+
+
+11. DOCUMENTATION
+-----------------
+
+- README.md: overview, installation, usage, architecture.
+- USER_MANUAL.md: end-user guide.
+- PROJECT_SUMMARY.md: status and achievements report. Its figures are out of date; see section 12.
+- docs/: MkDocs site (getting started, math background, developer API notes, tutorial notebook).
+- docs/api-reference/: Sphinx project. A generated _build/ directory is committed.
+
+Documentation rules
+- Keep the README claims in line with the code. Where a claim is aspirational, label it as planned.
+- Do not commit generated documentation output (see section 12).
+
+12. KNOWN GAPS AND DISCREPANCIES
+--------------------------------
+
+These were found while writing this specification. Each one is either a bug, a documentation
+error, or a design gap. Items marked [BUG] should be fixed before the next release.
+
+12.1 [BUG] Python version compatibility
+- utils/result_exporter.py line 32 uses the same quote character inside and around an
+  f-string expression (f"...replace("'", '')..."). This is valid only on Python 3.12+ (PEP 701).
+- Verified: py_compile fails on Python 3.10 with SyntaxError at that line.
+- Impact: because gui/main_window.py imports ResultExporter, the application cannot start on
+  Python 3.8 to 3.11. The CI matrix and the Docker image (3.11) are affected.
+- Fix: build the file name with a variable outside the f-string.
+
+  Status (2026-12-06): fixed. The file name is built outside the f-string in utils/result_exporter.py. Byte-compiles on 3.10 and 3.12, and no nested same-quote f-strings remain. Not run on 3.8, 3.9 or 3.11 (no interpreters here); the CI matrix will check.
+
+12.2 [BUG] Timeout in BaseComputationThread
+- The timeout uses a QTimer created inside run(). That thread has no Qt event loop, so
+  the timeout signal is not expected to fire. Use a time check in the loop, or a
+  QTimer in the GUI thread that calls requestInterruption().
+- Impact: the shared base class's timeout does not stop a computation. Current production
+  widgets do not use this base class, so the impact is limited to the templates.
+
+  Status (2026-12-06): fixed for the template thread (problems/computation_thread_template.py). The timeout is a deadline checked inside the loop; tests/test_templates.py shows a 1 s timeout stops a long run. The base class itself is deleted (see 12.8).
+
+12.3 [DOC] Riemann algorithm
+- Docstrings, results text and README say the Odlyzko-Schonhage algorithm is implemented.
+  The code evaluates mpmath.zeta directly. Either implement the method or change the wording.
+
+  Status (2026-12-06): resolved. Docstrings, results text, README and docs describe direct mpmath.zeta evaluation. tests/test_docs.py keeps the removed wording out.
+
+12.4 [DOC] Example code in README
+- NavierStokesComputationThread example omits the required inlet_velocity argument.
+- exporter.export_to_latex() and exporter.export_to_pdf() do not exist. The public method
+  is export_results(results_data, problem_name).
+- The test command example refers to test_navler_stokes, which does not exist.
+
+  Status (2026-12-06): resolved in README.md. The Navier-Stokes example uses the real constructor, export examples call export_results(results_data, problem_name), and the test command is corrected.
+
+12.5 [DOC] Stale claims
+- README "all 7 Millennium Prize Problems": only six are open problems in the Millennium
+  list (Poincare is solved), and the app covers those six. Reword as "all six open
+  Millennium Prize Problems".
+- PROJECT_SUMMARY.md reports "4/7 implemented (57%)" and "100% automated testing". Both
+  figures are out of date or unverified.
+- README performance figures (10-100x GPU speedup, 10^9+ elements, 100% test coverage) are
+  not backed by a benchmark or coverage report in the repo.
+
+  Status (2026-12-06): resolved. README says six open problems; the GPU, 10^9+ and coverage claims are removed; PROJECT_SUMMARY percentages are removed. Enforced by tests/test_docs.py.
+
+12.6 [DOC] Extensibility
+- README describes a "plugin system". There is no plugin loader. New problems are added by
+  copying a template and editing gui/main_window.py.
+- Recommended: either add a registry in main_window.py that reads a list of problem
+  classes, or change the wording.
+
+  Status (2026-12-06): resolved by the problem registry (problems/registry.py), with entry-point discovery under the tpt_millennium.problems group.
+
+12.7 [DESIGN] Parallelism
+- README mentions "parallel processing and distributed computing". The code uses one
+  QThread per computation. There is no multiprocessing, process pool or distributed backend.
+
+  Status (2026-12-06): resolved. README and docs no longer mention parallel processing or distributed computing.
+
+12.8 [DESIGN] Inconsistent base classes
+- BaseProblemWidget and BaseComputationThread exist, but only templates use them. Production
+  widgets duplicate the layout and run logic.
+- Recommended: move the eleven problems onto the base classes, or delete the unused base code.
+
+  Status (2026-12-06): resolved by deleting BaseProblemWidget and BaseComputationThread (problems/base_widget.py). The three templates are standalone and tested.
+
+12.9 [DESIGN] Persistence location
+- exports/, logs/, sessions/, history/, recovery/ and themes/ are relative to the working
+  directory. Recommended: use a per-user data directory (for example via platformdirs) and
+  allow an override with an environment variable.
+
+  Status (2026-12-06): decision recorded. Paths stay relative to the working directory for this release and are documented in USER_MANUAL.md. Revisit before the next release (TODO R9).
+
+12.10 [DESIGN] Theming
+- Some widgets use hard-coded colours in inline stylesheets (for example #f0f0f0 and
+  #f0f8ff). These do not change with the theme.
+
+  Status (2026-12-06): resolved. The colours moved into the light and dark theme stylesheets (QLabel#problemDescription with a per-problem tint property). tests/test_theme_widgets.py checks that each problem widget changes colour when the theme switches.
+
+12.11 [CI] Pipeline issues
+- Coverage target --cov=tpt_millennium refers to a package that does not exist.
+- Uses actions/upload-artifact@v3, actions/download-artifact@v3, actions/create-release@v1
+  and actions/upload-release-asset@v1. These are old action versions and should be updated.
+- README refers to requirements-dev.txt, which does not exist.
+- The mypy and black steps run without continue-on-error, so the lint job is expected to
+  pass on the current tree. This has not been verified here.
+
+  Status (2026-12-06): resolved except for a remote CI run. Coverage target fixed; actions moved to v4/v5 and softprops/action-gh-release; requirements-dev reference replaced by pyproject extras; black and isort pass; mypy is continue-on-error with the reason recorded (69 errors in 22 legacy modules).
+
+12.12 [HYGIENE] Committed generated files
+- docs/api-reference/_build/ (HTML and doctrees) is committed. Generated output should be
+  excluded and rebuilt in CI.
+
+  Status (2026-12-06): resolved. docs/api-reference/_build/ is in .gitignore and removed from the index (staged with git rm --cached, not committed).
+
+12.13 [HYGIENE] Root-level scripts
+- test_app.py and gui_test.py are at the repo root, so test discovery and tooling may pick
+  them up inconsistently. Move them under tests/ or document them as manual scripts.
+
+
+  Status (2026-12-06): documented as manual scripts (README.md and USER_MANUAL.md). pyproject.toml limits pytest to tests/.
+
+12.14 [HYGIENE] Unused dependencies
+- scipy, openpyxl and requests are in requirements.txt but no module imports them.
+  Remove them, or document why they are kept. Removing them also shrinks the Docker image
+  and the PyInstaller bundle.
+
+  Status (2026-12-06): resolved. scipy, openpyxl, requests and gmpy2 are removed from requirements.txt (nothing imports them). The PyInstaller build succeeds locally. The Docker image builds after fixing two apt package names in the Dockerfile.
+
+12.15 [TESTING] Reproducibility fields
+- Section 9.3 requires exports and sessions to record parameters, timestamps and version.
+  This was not checked against the exporter and session code. Add a test that asserts
+  these fields are present in each export format.
+
+
+  Status (2026-12-06): resolved. JSON, CSV, PDF and LaTeX exports and saved sessions carry parameters, timestamp, software version and precision. Tested in tests/test_export_formats.py.
+
+13. OPEN QUESTIONS FOR THE MAINTAINER
+-------------------------------------
+
+1. Which Python versions are supported? The README says 3.8+, CI tests 3.8 to 3.12, and the
+   Docker image uses 3.11. Section 12.1 shows the code only works on 3.12+ right now.
+   Decision (2026-12-06): Python 3.8 to 3.12 is supported. The Docker image stays on 3.11. The 12.1 fix is in place.
+
+2. Is the Riemann module meant to implement Odlyzko-Schonhage, or is the direct mpmath
+   approach the intended design? The answer changes the performance and accuracy targets.
+   Decision (2026-12-06): direct mpmath.zeta evaluation. The code and docs make no Odlyzko-Schonhage claim.
+
+3. Should the eleven problem widgets be migrated to the shared base classes (12.8)?
+   Decision (2026-12-06): no. The shared base classes were deleted instead (12.8).
+
+4. Is GPU acceleration a supported feature? If yes, which back end (CuPy or PyOpenCL), and
+   how is it tested without a GPU in CI?
+   Decision (2026-12-06): GPU acceleration is optional. CuPy, PyOpenCL and Numba are optional imports (pyproject extra 'gpu'). The CPU fallback is tested in CI with the GPU libraries blocked (tests/test_gpu_fallback.py).
+
+5. Where should user data live (12.9)?
+   Decision (2026-12-06): paths stay relative to the working directory for now, documented in USER_MANUAL.md. Revisit before the next release (R9).
+

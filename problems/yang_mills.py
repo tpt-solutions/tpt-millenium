@@ -6,18 +6,32 @@ Simplified lattice gauge theory simulation for the Yang-Mills mass gap conjectur
 
 import math
 import random
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QSpinBox, QDoubleSpinBox, QTextEdit, QProgressBar, QGroupBox,
-    QCheckBox, QComboBox, QSplitter, QFrame
-)
-from PyQt6.QtCore import QThread, pyqtSignal
-from PyQt6.QtGui import QFont, QTextCharFormat, QColor
 import time
-import numpy as np
+
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QTextCharFormat
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QSpinBox,
+    QSplitter,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from utils.thread_guard import guard_run
 
 
 class YangMillsComputationThread(QThread):
@@ -27,7 +41,9 @@ class YangMillsComputationThread(QThread):
     result_ready = pyqtSignal(str)
     status_updated = pyqtSignal(str)
     finished_signal = pyqtSignal()
-    measurement_data_ready = pyqtSignal(list)  # Signal to send measurement data for plotting
+    measurement_data_ready = pyqtSignal(
+        list
+    )  # Signal to send measurement data for plotting
 
     def __init__(self, lattice_size, beta, num_sweeps, measurements):
         super().__init__()
@@ -39,6 +55,7 @@ class YangMillsComputationThread(QThread):
         self.start_time = None
         self.measurement_history = []  # Store measurement data for plotting
 
+    @guard_run
     def run(self):
         """Run the Yang-Mills simulation."""
         self.start_time = time.time()
@@ -95,7 +112,7 @@ class YangMillsComputationThread(QThread):
                     lattice[(x, y, mu)] = [
                         random.uniform(-1, 1),
                         random.uniform(-1, 1),
-                        random.uniform(-1, 1)
+                        random.uniform(-1, 1),
                     ]
         return lattice
 
@@ -113,7 +130,9 @@ class YangMillsComputationThread(QThread):
                         lattice[(x, y, mu)] = new_link
 
             if sweep % 10 == 0:
-                progress = int((sweep / thermalization_sweeps) * 30)  # 30% for thermalization
+                progress = int(
+                    (sweep / thermalization_sweeps) * 30
+                )  # 30% for thermalization
                 self.progress_updated.emit(progress)
 
         return lattice
@@ -127,25 +146,29 @@ class YangMillsComputationThread(QThread):
 
         if mu == 0:  # x-direction link
             # Forward staple in y direction
-            u_up = lattice[(x, (y+1) % self.lattice_size, 1)]
-            u_right = lattice[((x+1) % self.lattice_size, y, 0)]
+            u_up = lattice[(x, (y + 1) % self.lattice_size, 1)]
+            u_right = lattice[((x + 1) % self.lattice_size, y, 0)]
             u_down = lattice[(x, y, 1)]
 
             # Simplified staple calculation
             for i in range(3):
-                staple[i] = (u_up[i] * u_right[i] * u_down[(i+1)%3] +
-                           u_down[i] * u_right[(i+1)%3] * u_up[(i+2)%3]) / 2.0
+                staple[i] = (
+                    u_up[i] * u_right[i] * u_down[(i + 1) % 3]
+                    + u_down[i] * u_right[(i + 1) % 3] * u_up[(i + 2) % 3]
+                ) / 2.0
 
         else:  # y-direction link
             # Forward staple in x direction
-            u_right = lattice[((x+1) % self.lattice_size, y, 0)]
-            u_up = lattice[(x, (y+1) % self.lattice_size, 1)]
+            u_right = lattice[((x + 1) % self.lattice_size, y, 0)]
+            u_up = lattice[(x, (y + 1) % self.lattice_size, 1)]
             u_left = lattice[(x, y, 0)]
 
             # Simplified staple calculation
             for i in range(3):
-                staple[i] = (u_right[i] * u_up[i] * u_left[(i+1)%3] +
-                           u_left[i] * u_up[(i+1)%3] * u_right[(i+2)%3]) / 2.0
+                staple[i] = (
+                    u_right[i] * u_up[i] * u_left[(i + 1) % 3]
+                    + u_left[i] * u_up[(i + 1) % 3] * u_right[(i + 2) % 3]
+                ) / 2.0
 
         return staple
 
@@ -165,13 +188,13 @@ class YangMillsComputationThread(QThread):
         new_link = [
             old_link[0] + a * staple[0] + b * staple[1] + c * staple[2],
             old_link[1] + a * staple[1] - b * staple[0] + c * staple[2],
-            old_link[2] + a * staple[2] - c * staple[0] - b * staple[1]
+            old_link[2] + a * staple[2] - c * staple[0] - b * staple[1],
         ]
 
         # Normalize to approximate SU(2) constraint
-        norm = math.sqrt(sum(x*x for x in new_link))
+        norm = math.sqrt(sum(x * x for x in new_link))
         if norm > 0:
-            new_link = [x/norm for x in new_link]
+            new_link = [x / norm for x in new_link]
 
         # Metropolis acceptance with proper action calculation
         old_action = self.compute_link_action(old_link, staple)
@@ -187,7 +210,7 @@ class YangMillsComputationThread(QThread):
         """Compute the action contribution from a single link."""
         # Simplified action: -β * Tr(U * staple†)
         # For SU(2), this is approximately -β * dot product
-        action = -self.beta * sum(a*b for a, b in zip(link, staple))
+        action = -self.beta * sum(a * b for a, b in zip(link, staple))
         return action
 
     def perform_measurements(self, lattice):
@@ -214,10 +237,14 @@ class YangMillsComputationThread(QThread):
             self.measurement_history.append(avg_plaquette)
 
             # Update progress
-            progress = 30 + int((measurement + 1) / self.measurements * 60)  # 30-90% for measurements
+            progress = 30 + int(
+                (measurement + 1) / self.measurements * 60
+            )  # 30-90% for measurements
             self.progress_updated.emit(progress)
 
-            self.status_updated.emit(f"Measurement {measurement + 1}/{self.measurements}")
+            self.status_updated.emit(
+                f"Measurement {measurement + 1}/{self.measurements}"
+            )
 
         # Emit measurement data for plotting
         self.measurement_data_ready.emit(self.measurement_history.copy())
@@ -232,15 +259,15 @@ class YangMillsComputationThread(QThread):
         # Get links around the plaquette
         u_right = lattice[(x, y, 0)]
         u_down = lattice[(x, y, 1)]
-        u_left = lattice[((x-1) % self.lattice_size, y, 0)]
-        u_up = lattice[(x, (y-1) % self.lattice_size, 1)]
+        u_left = lattice[((x - 1) % self.lattice_size, y, 0)]
+        u_up = lattice[(x, (y - 1) % self.lattice_size, 1)]
 
         # Simplified plaquette calculation (dot products)
         plaquette = (
-            sum(a*b for a, b in zip(u_right, u_down)) +
-            sum(a*b for a, b in zip(u_down, u_left)) +
-            sum(a*b for a, b in zip(u_left, u_up)) +
-            sum(a*b for a, b in zip(u_up, u_right))
+            sum(a * b for a, b in zip(u_right, u_down))
+            + sum(a * b for a, b in zip(u_down, u_left))
+            + sum(a * b for a, b in zip(u_left, u_up))
+            + sum(a * b for a, b in zip(u_up, u_right))
         ) / 4.0
 
         return plaquette
@@ -265,7 +292,9 @@ class YangMillsComputationThread(QThread):
         results.append(f"🔸 Average plaquette: {avg_plaquette:.6f}")
         results.append(f"🔸 Standard deviation: {std_plaquette:.6f}")
         results.append(f"🔸 Variance: {var_plaquette:.6f}")
-        results.append(f"🔸 Min/Max plaquette: {min_plaquette:.6f} / {max_plaquette:.6f}")
+        results.append(
+            f"🔸 Min/Max plaquette: {min_plaquette:.6f} / {max_plaquette:.6f}"
+        )
         results.append(f"🔸 Number of measurements: {len(measurements)}")
 
         # Statistical quality assessment
@@ -274,7 +303,7 @@ class YangMillsComputationThread(QThread):
         results.append("-" * 22)
 
         # Coefficient of variation (relative standard deviation)
-        cv = std_plaquette / abs(avg_plaquette) if avg_plaquette != 0 else float('inf')
+        cv = std_plaquette / abs(avg_plaquette) if avg_plaquette != 0 else float("inf")
         if cv < 0.01:
             quality = "🔴 POOR (too uniform - may indicate simulation issues)"
         elif cv < 0.05:
@@ -297,7 +326,9 @@ class YangMillsComputationThread(QThread):
 
         # Interpret the result
         if mass_gap_estimate < 0.001:
-            interpretation = "⚠️  VERY SMALL (may indicate no mass gap or poor statistics)"
+            interpretation = (
+                "⚠️  VERY SMALL (may indicate no mass gap or poor statistics)"
+            )
         elif mass_gap_estimate < 0.01:
             interpretation = "✅ MODERATE (suggests presence of mass gap)"
         elif mass_gap_estimate < 0.1:
@@ -328,7 +359,9 @@ class YangMillsComputationThread(QThread):
         # Plaquette range analysis
         plaquette_range = max_plaquette - min_plaquette
         if plaquette_range < 0.001:
-            range_status = "🔴 VERY NARROW (simulation may not be exploring phase space)"
+            range_status = (
+                "🔴 VERY NARROW (simulation may not be exploring phase space)"
+            )
         elif plaquette_range < 0.01:
             range_status = "🟡 NARROW (limited exploration)"
         else:
@@ -338,7 +371,9 @@ class YangMillsComputationThread(QThread):
         results.append("")
         results.append("⚠️  IMPORTANT NOTES:")
         results.append("=" * 18)
-        results.append("• This is a highly simplified simulation using SU(2) gauge theory")
+        results.append(
+            "• This is a highly simplified simulation using SU(2) gauge theory"
+        )
         results.append("• Real Yang-Mills mass gap calculations require:")
         results.append("  - Much larger lattices (32³×64 or larger)")
         results.append("  - More sophisticated algorithms (Hybrid Monte Carlo)")
@@ -396,7 +431,8 @@ class YangMillsWidget(QWidget):
             "This runs simplified lattice gauge theory simulations to study the mass spectrum."
         )
         description.setWordWrap(True)
-        description.setStyleSheet("background-color: #e6e6fa; padding: 10px; border: 1px solid #ddd;")
+        description.setObjectName("problemDescription")
+        description.setProperty("tint", "yang_mills")
         left_layout.addWidget(description)
 
         # Parameters group
@@ -411,7 +447,9 @@ class YangMillsWidget(QWidget):
         self.lattice_size_input = QSpinBox()
         self.lattice_size_input.setRange(4, 32)
         self.lattice_size_input.setValue(8)
-        self.lattice_size_input.setToolTip("Lattice size (4-32, larger values are slower)")
+        self.lattice_size_input.setToolTip(
+            "Lattice size (4-32, larger values are slower)"
+        )
         lattice_layout.addWidget(self.lattice_size_input)
         params_layout.addLayout(lattice_layout)
 
@@ -516,7 +554,11 @@ class YangMillsWidget(QWidget):
                 raise ValueError("Number of measurements must be at least 10")
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -551,13 +593,13 @@ class YangMillsWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': 'Yang-Mills Mass Gap',
-            'lattice_size': self.lattice_size_input.value(),
-            'beta': self.beta_input.value(),
-            'num_sweeps': self.sweeps_input.value(),
-            'measurements': self.measurements_input.value(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": "Yang-Mills Mass Gap",
+            "lattice_size": self.lattice_size_input.value(),
+            "beta": self.beta_input.value(),
+            "num_sweeps": self.sweeps_input.value(),
+            "measurements": self.measurements_input.value(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):
@@ -567,35 +609,35 @@ class YangMillsWidget(QWidget):
     def get_parameters(self):
         """Get current parameter values."""
         return {
-            'lattice_size': self.lattice_size_input.value(),
-            'beta': self.beta_input.value(),
-            'sweeps': self.sweeps_input.value(),
-            'measurements': self.measurements_input.value()
+            "lattice_size": self.lattice_size_input.value(),
+            "beta": self.beta_input.value(),
+            "sweeps": self.sweeps_input.value(),
+            "measurements": self.measurements_input.value(),
         }
 
     def set_parameters(self, parameters):
         """Set parameter values from saved data."""
-        if 'lattice_size' in parameters:
-            self.lattice_size_input.setValue(parameters['lattice_size'])
-        if 'beta' in parameters:
-            self.beta_input.setValue(parameters['beta'])
-        if 'sweeps' in parameters:
-            self.sweeps_input.setValue(parameters['sweeps'])
-        if 'measurements' in parameters:
-            self.measurements_input.setValue(parameters['measurements'])
+        if "lattice_size" in parameters:
+            self.lattice_size_input.setValue(parameters["lattice_size"])
+        if "beta" in parameters:
+            self.beta_input.setValue(parameters["beta"])
+        if "sweeps" in parameters:
+            self.sweeps_input.setValue(parameters["sweeps"])
+        if "measurements" in parameters:
+            self.measurements_input.setValue(parameters["measurements"])
 
     def clear_plots(self):
         """Clear the plots for a new simulation."""
         self.ax1.clear()
-        self.ax1.set_title('Plaquette Measurements Over Time')
-        self.ax1.set_xlabel('Measurement Number')
-        self.ax1.set_ylabel('Average Plaquette')
+        self.ax1.set_title("Plaquette Measurements Over Time")
+        self.ax1.set_xlabel("Measurement Number")
+        self.ax1.set_ylabel("Average Plaquette")
         self.ax1.grid(True, alpha=0.3)
 
         self.ax2.clear()
-        self.ax2.set_title('Plaquette Distribution')
-        self.ax2.set_xlabel('Plaquette Value')
-        self.ax2.set_ylabel('Frequency')
+        self.ax2.set_title("Plaquette Distribution")
+        self.ax2.set_xlabel("Plaquette Value")
+        self.ax2.set_ylabel("Frequency")
         self.ax2.grid(True, alpha=0.3)
 
         self.canvas.draw()
@@ -607,17 +649,32 @@ class YangMillsWidget(QWidget):
 
         # Clear and update time series plot
         self.ax1.clear()
-        self.ax1.plot(range(1, len(measurements) + 1), measurements,
-                     'b-', linewidth=1, alpha=0.7, label='Measurements')
-        self.ax1.axhline(y=np.mean(measurements), color='r', linestyle='--',
-                        linewidth=2, label=f'Mean: {np.mean(measurements):.6f}')
-        self.ax1.fill_between(range(1, len(measurements) + 1),
-                             np.mean(measurements) - np.std(measurements),
-                             np.mean(measurements) + np.std(measurements),
-                             alpha=0.2, color='red', label='±1σ')
-        self.ax1.set_title('Plaquette Measurements Over Time', fontsize=10)
-        self.ax1.set_xlabel('Measurement Number', fontsize=9)
-        self.ax1.set_ylabel('Average Plaquette', fontsize=9)
+        self.ax1.plot(
+            range(1, len(measurements) + 1),
+            measurements,
+            "b-",
+            linewidth=1,
+            alpha=0.7,
+            label="Measurements",
+        )
+        self.ax1.axhline(
+            y=np.mean(measurements),
+            color="r",
+            linestyle="--",
+            linewidth=2,
+            label=f"Mean: {np.mean(measurements):.6f}",
+        )
+        self.ax1.fill_between(
+            range(1, len(measurements) + 1),
+            np.mean(measurements) - np.std(measurements),
+            np.mean(measurements) + np.std(measurements),
+            alpha=0.2,
+            color="red",
+            label="±1σ",
+        )
+        self.ax1.set_title("Plaquette Measurements Over Time", fontsize=10)
+        self.ax1.set_xlabel("Measurement Number", fontsize=9)
+        self.ax1.set_ylabel("Average Plaquette", fontsize=9)
         self.ax1.grid(True, alpha=0.3)
         self.ax1.legend(fontsize=8)
 
@@ -625,19 +682,38 @@ class YangMillsWidget(QWidget):
         self.ax2.clear()
         if len(measurements) > 5:  # Need enough data for meaningful histogram
             n_bins = min(20, len(measurements) // 5)
-            self.ax2.hist(measurements, bins=n_bins, alpha=0.7, color='skyblue',
-                         edgecolor='black', linewidth=0.5)
-            self.ax2.axvline(x=np.mean(measurements), color='red', linestyle='--',
-                           linewidth=2, label=f'Mean: {np.mean(measurements):.6f}')
-            self.ax2.axvline(x=np.mean(measurements) - np.std(measurements),
-                           color='orange', linestyle=':', linewidth=1.5,
-                           label=f'±1σ: {np.std(measurements):.6f}')
-            self.ax2.axvline(x=np.mean(measurements) + np.std(measurements),
-                           color='orange', linestyle=':', linewidth=1.5)
+            self.ax2.hist(
+                measurements,
+                bins=n_bins,
+                alpha=0.7,
+                color="skyblue",
+                edgecolor="black",
+                linewidth=0.5,
+            )
+            self.ax2.axvline(
+                x=np.mean(measurements),
+                color="red",
+                linestyle="--",
+                linewidth=2,
+                label=f"Mean: {np.mean(measurements):.6f}",
+            )
+            self.ax2.axvline(
+                x=np.mean(measurements) - np.std(measurements),
+                color="orange",
+                linestyle=":",
+                linewidth=1.5,
+                label=f"±1σ: {np.std(measurements):.6f}",
+            )
+            self.ax2.axvline(
+                x=np.mean(measurements) + np.std(measurements),
+                color="orange",
+                linestyle=":",
+                linewidth=1.5,
+            )
 
-        self.ax2.set_title('Plaquette Distribution', fontsize=10)
-        self.ax2.set_xlabel('Plaquette Value', fontsize=9)
-        self.ax2.set_ylabel('Frequency', fontsize=9)
+        self.ax2.set_title("Plaquette Distribution", fontsize=10)
+        self.ax2.set_xlabel("Plaquette Value", fontsize=9)
+        self.ax2.set_ylabel("Frequency", fontsize=9)
         self.ax2.grid(True, alpha=0.3)
         self.ax2.legend(fontsize=8)
 

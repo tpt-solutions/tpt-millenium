@@ -1,0 +1,27 @@
+# Waring's Problem Representations
+# Generated: 2026-12-06T03:08:56
+# Power k: 2
+# Max n: 50
+# Result: g(2) ≤ 12 (rough estimate)
+# Format: number,representation
+# Data:
+1,1^2 (1 terms)
+2,1^2 + 1^2 (2 terms)
+3,1^2 + 1^2 + 1^2 (3 terms)
+4,2^2 (1 terms)
+5,1^2 + 2^2 (2 terms)
+6,1^2 + 1^2 + 2^2 (3 terms)
+7,1^2 + 1^2 + 1^2 + 2^2 (4 terms)
+8,2^2 + 2^2 (2 terms)
+9,3^2 (1 terms)
+10,1^2 + 3^2 (2 terms)
+11,1^2 + 1^2 + 3^2 (3 terms)
+12,2^2 + 2^2 + 2^2 (3 terms)
+13,2^2 + 3^2 (2 terms)
+14,1^2 + 2^2 + 3^2 (3 terms)
+15,1^2 + 1^2 + 2^2 + 3^2 (4 terms)
+16,4^2 (1 terms)
+17,1^2 + 4^2 (2 terms)
+18,3^2 + 3^2 (2 terms)
+19,1^2 + 3^2 + 3^2 (3 terms)
+20,2^2 + 4^2 (2 terms)

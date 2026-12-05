@@ -1,196 +1,109 @@
-#!/usr/bin/env python3
 """
-Template for computation threads in TPT Millennium.
-Provides a standardized structure for implementing new mathematical problem solvers.
+Computation thread template for a new TPT Millennium problem.
+
+This module does not depend on any base class. Copy it, rename the class,
+and implement ``compute()``.
+
+Timeout and Stop work by checking a flag and a clock inside your loops:
+
+    for n in range(limit):
+        self.check_stop()          # raises ComputationStopped on Stop or timeout
+        ...
+
+A ``QTimer`` created inside ``run()`` never fires on a worker thread, so the
+check has to happen in the loop itself.
 """
 
-import math
-import numpy as np
-from problems.base_widget import BaseComputationThread
 import time
 
+from PyQt6.QtCore import QThread, pyqtSignal
 
-class ProblemComputationThread(BaseComputationThread):
-    """
-    Template computation thread for [PROBLEM NAME].
+from utils.error_logger import log_error
 
-    This template provides the standard structure for implementing
-    computation threads for new mathematical problems.
 
-    To use this template:
-    1. Copy this file and rename it appropriately
-    2. Replace [PROBLEM NAME] with the actual problem name
-    3. Implement the solve_problem() method with your algorithm
-    4. Add any problem-specific helper methods as needed
-    5. Update the class docstring with problem description
-    """
+class ComputationStopped(Exception):
+    """Raised by ``check_stop()`` when Stop was requested or the timeout passed."""
 
-    def __init__(self, **kwargs):
+
+class ProblemComputationThread(QThread):
+    """Runs one computation in the background and reports through signals."""
+
+    progress_updated = pyqtSignal(int)
+    status_updated = pyqtSignal(str)
+    result_ready = pyqtSignal(str)
+    error_occurred = pyqtSignal(str)
+    finished_signal = pyqtSignal()
+
+    def __init__(self, timeout_seconds=300, **parameters):
         """
-        Initialize the computation thread.
-
         Args:
-            **kwargs: Problem-specific parameters passed from the widget
+            timeout_seconds (float): Maximum run time. 0 or less disables the timeout.
+            **parameters: Problem-specific parameters, stored in ``self.parameters``.
         """
-        super().__init__(**kwargs)
+        super().__init__()
+        self.parameters = parameters
+        self.timeout_seconds = timeout_seconds
+        self.start_time = None
+        self.timed_out = False
+        self._stop_requested = False
+        self._deadline = None
 
-        # Extract problem-specific parameters
-        self.param1 = kwargs.get('param1', default_value)
-        self.param2 = kwargs.get('param2', default_value)
-        # Add more parameters as needed
+    # ----- Lifecycle -------------------------------------------------------
 
-    def solve_problem(self):
-        """
-        Main computation method.
-
-        This method contains the core algorithm for solving the mathematical problem.
-        It should return a formatted string containing the results.
-
-        Returns:
-            str: Formatted results string
-        """
-        results = []
-        results.append("Problem Name - Results")
-        results.append("=" * 40)
-        results.append(f"Parameters: param1={self.param1}, param2={self.param2}")
-        results.append("")
+    def run(self):
+        """Run ``compute()`` and emit the outcome. Do not override this method."""
+        self.start_time = time.time()
+        if self.timeout_seconds and self.timeout_seconds > 0:
+            self._deadline = self.start_time + self.timeout_seconds
 
         try:
-            self.status_updated.emit("Initializing computation...")
+            self.status_updated.emit("Starting computation...")
+            result = self.compute()
+            self.result_ready.emit(result)
+            self.status_updated.emit("Computation completed")
+        except ComputationStopped:
+            if self.timed_out:
+                message = f"Computation timed out after {self.timeout_seconds} seconds"
+            else:
+                message = "Computation stopped by user"
+            self.status_updated.emit(message)
+            self.result_ready.emit(message)
+        except Exception as exc:
+            # Full traceback goes to the log; the GUI gets a one-line summary.
+            log_error(f"{type(self).__name__} failed", exc_info=True)
+            summary = f"Computation failed: {exc}"
+            self.error_occurred.emit(summary)
+            self.result_ready.emit(summary)
+        finally:
+            self._deadline = None
+            self.finished_signal.emit()
 
-            # Example computation structure
-            total_steps = 100  # Adjust based on your algorithm
+    def stop(self):
+        """Request a stop. The computation exits at its next ``check_stop()``."""
+        self._stop_requested = True
 
-            for step in range(total_steps):
-                if not self.is_running:
-                    break
+    # ----- Helpers for compute() -------------------------------------------
 
-                # Perform computation step
-                result = self.computation_step(step)
+    def should_stop(self):
+        """Return True if Stop was requested or the timeout has passed."""
+        if self._stop_requested:
+            return True
+        if self._deadline is not None and time.time() >= self._deadline:
+            self.timed_out = True
+            return True
+        return False
 
-                # Update progress
-                progress = int((step + 1) / total_steps * 100)
-                self.progress_updated.emit(progress)
+    def check_stop(self):
+        """Raise ``ComputationStopped`` if the computation should end now."""
+        if self.should_stop():
+            raise ComputationStopped()
 
-                # Update status periodically
-                if step % 10 == 0:
-                    self.status_updated.emit(f"Processing step {step + 1}/{total_steps}")
+    # ----- Override this -----------------------------------------------------
 
-            # Format final results
-            results.append("Computation completed successfully!")
-            results.append("")
-            results.append("Key Results:")
-            results.append("- Result 1: [value]")
-            results.append("- Result 2: [value]")
-            results.append("- Analysis: [description]")
+    def compute(self):
+        """Run the computation and return the results as text.
 
-        except Exception as e:
-            results.append(f"Error during computation: {str(e)}")
-
-        return "\n".join(results)
-
-    def computation_step(self, step):
+        Call ``self.check_stop()`` regularly inside long loops and emit
+        ``progress_updated`` (0 to 100) as the work advances.
         """
-        Perform a single computation step.
-
-        Args:
-            step (int): Current step number
-
-        Returns:
-            Any: Result of this computation step
-        """
-        # Implement your algorithm here
-        # This is where the actual mathematical computation happens
-
-        # Example: Simple iterative calculation
-        result = step * 2  # Replace with actual computation
-
-        # Add small delay to simulate computation time
-        time.sleep(0.01)
-
-        return result
-
-    def validate_inputs(self):
-        """
-        Validate input parameters.
-
-        Returns:
-            bool: True if inputs are valid, False otherwise
-        """
-        # Add input validation logic here
-        if self.param1 < 0:
-            return False
-        if self.param2 <= 0:
-            return False
-
-        return True
-
-    def format_results(self, raw_results):
-        """
-        Format raw computation results for display.
-
-        Args:
-            raw_results: Raw computation output
-
-        Returns:
-            str: Formatted results string
-        """
-        # Implement result formatting logic here
-        formatted = f"Raw results: {raw_results}"
-        return formatted
-
-    # Add any additional helper methods specific to your problem
-
-    def helper_method_1(self):
-        """Helper method 1 - describe what it does."""
-        pass
-
-    def helper_method_2(self):
-        """Helper method 2 - describe what it does."""
-        pass
-
-
-# Example usage and testing
-if __name__ == "__main__":
-    # This section can be used for testing the computation thread
-    # independently of the GUI
-
-    def test_thread():
-        """Test the computation thread."""
-        print("Testing ProblemComputationThread...")
-
-        # Create thread with test parameters
-        thread = ProblemComputationThread(
-            param1=10,
-            param2=20,
-            timeout=30
-        )
-
-        # Connect signals for testing
-        def on_progress(value):
-            print(f"Progress: {value}%")
-
-        def on_status(message):
-            print(f"Status: {message}")
-
-        def on_result(result):
-            print("Results:")
-            print(result)
-
-        def on_finished():
-            print("Computation finished!")
-
-        thread.progress_updated.connect(on_progress)
-        thread.status_updated.connect(on_status)
-        thread.result_ready.connect(on_result)
-        thread.computation_finished.connect(on_finished)
-
-        # Start computation
-        thread.start()
-
-        # Wait for completion
-        thread.wait()
-
-        print("Test completed!")
-
-    test_thread()
+        raise NotImplementedError("Subclasses must implement compute()")

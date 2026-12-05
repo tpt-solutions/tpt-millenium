@@ -5,16 +5,28 @@ Selected computational problems from Stephen Smale's 1998 list of 18 problems.
 """
 
 import math
-import numpy as np
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QSpinBox, QDoubleSpinBox, QTextEdit, QProgressBar, QGroupBox,
-    QCheckBox, QComboBox
-)
-from PyQt6.QtCore import QThread, pyqtSignal
 import time
+
+import numpy as np
 import sympy as sp
-from sympy import symbols, Matrix, I, pi, exp, sqrt, log, sin, cos
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+from sympy import I, Matrix, cos, exp, log, pi, sin, sqrt, symbols
+
+from utils.thread_guard import guard_run
 
 
 class SmaleComputationThread(QThread):
@@ -33,6 +45,7 @@ class SmaleComputationThread(QThread):
         self.is_running = True
         self.start_time = None
 
+    @guard_run
     def run(self):
         """Run the Smale's problem computation."""
         self.start_time = time.time()
@@ -65,24 +78,24 @@ class SmaleComputationThread(QThread):
     def solve_problem(self):
         """Solve the selected Smale's problem."""
         problem_solvers = {
-            1: self.solve_problem_1,   # Linear programming
-            2: self.solve_problem_2,   # Convex optimization
-            3: self.solve_problem_3,   # Multivariate polynomial system solving
-            4: self.solve_problem_4,   # Distance to ill-posedness
-            5: self.solve_problem_5,   # Condition number of polynomial
-            6: self.solve_problem_6,   # Complexity of Bezout's theorem
-            7: self.solve_problem_7,   # Condition of linear programming
-            8: self.solve_problem_8,   # Average condition of linear systems
-            9: self.solve_problem_9,   # Complexity of matrix multiplication
-            10: self.solve_problem_10, # Zero-dimensional polynomial systems
-            11: self.solve_problem_11, # Average complexity of path-following
-            12: self.solve_problem_12, # Complexity of factoring polynomials
-            13: self.solve_problem_13, # Complexity of factoring integers
-            14: self.solve_problem_14, # Complexity of the graph isomorphism problem
-            15: self.solve_problem_15, # Complexity of the discrete logarithm problem
-            16: self.solve_problem_16, # Complexity of the elliptic curve discrete logarithm
-            17: self.solve_problem_17, # Limits of mathematical proofs
-            18: self.solve_problem_18  # Hilbert's 10th problem
+            1: self.solve_problem_1,  # Linear programming
+            2: self.solve_problem_2,  # Convex optimization
+            3: self.solve_problem_3,  # Multivariate polynomial system solving
+            4: self.solve_problem_4,  # Distance to ill-posedness
+            5: self.solve_problem_5,  # Condition number of polynomial
+            6: self.solve_problem_6,  # Complexity of Bezout's theorem
+            7: self.solve_problem_7,  # Condition of linear programming
+            8: self.solve_problem_8,  # Average condition of linear systems
+            9: self.solve_problem_9,  # Complexity of matrix multiplication
+            10: self.solve_problem_10,  # Zero-dimensional polynomial systems
+            11: self.solve_problem_11,  # Average complexity of path-following
+            12: self.solve_problem_12,  # Complexity of factoring polynomials
+            13: self.solve_problem_13,  # Complexity of factoring integers
+            14: self.solve_problem_14,  # Complexity of the graph isomorphism problem
+            15: self.solve_problem_15,  # Complexity of the discrete logarithm problem
+            16: self.solve_problem_16,  # Complexity of the elliptic curve discrete logarithm
+            17: self.solve_problem_17,  # Limits of mathematical proofs
+            18: self.solve_problem_18,  # Hilbert's 10th problem
         }
 
         if self.problem_number in problem_solvers:
@@ -95,7 +108,9 @@ class SmaleComputationThread(QThread):
         results = []
         results.append("Problem 1: Linear Programming Complexity")
         results.append("-" * 40)
-        results.append("Investigating the computational complexity of linear programming.")
+        results.append(
+            "Investigating the computational complexity of linear programming."
+        )
         results.append("")
         results.append("This problem asks whether the ellipsoid method or other")
         results.append("polynomial-time algorithms can solve linear programming")
@@ -120,7 +135,7 @@ class SmaleComputationThread(QThread):
         for vertex in vertices:
             x, y = vertex
             if x + y <= 4 and x >= 0 and y >= 0:
-                value = 2*x + 3*y
+                value = 2 * x + 3 * y
                 if value > max_value:
                     max_value = value
                     optimal_point = vertex
@@ -128,12 +143,16 @@ class SmaleComputationThread(QThread):
         results.append("Example Linear Program:")
         results.append("Maximize: 2x + 3y")
         results.append("Subject to: x + y ≤ 4, x ≥ 0, y ≥ 0")
-        results.append(f"Optimal solution: x = {optimal_point[0]}, y = {optimal_point[1]}")
+        results.append(
+            f"Optimal solution: x = {optimal_point[0]}, y = {optimal_point[1]}"
+        )
         results.append(f"Optimal value: {max_value}")
         results.append("")
         results.append("Note: Khachiyan's ellipsoid method (1979) shows LP is")
         results.append("polynomial-time solvable, but practical implementations")
-        results.append("often use the simplex method despite worst-case exponential time.")
+        results.append(
+            "often use the simplex method despite worst-case exponential time."
+        )
 
         return results
 
@@ -142,7 +161,9 @@ class SmaleComputationThread(QThread):
         results = []
         results.append("Problem 2: Convex Optimization Complexity")
         results.append("-" * 40)
-        results.append("Investigating polynomial-time solvability of convex optimization.")
+        results.append(
+            "Investigating polynomial-time solvability of convex optimization."
+        )
         results.append("")
         results.append("This problem concerns whether convex optimization problems")
         results.append("can be solved in polynomial time relative to problem size.")
@@ -165,8 +186,8 @@ class SmaleComputationThread(QThread):
                 break
 
             # Compute gradient
-            grad_x = 2*x - 2
-            grad_y = 4*y - 4
+            grad_x = 2 * x - 2
+            grad_y = 4 * y - 4
 
             # Update position
             x_new = x - learning_rate * grad_x
@@ -182,7 +203,7 @@ class SmaleComputationThread(QThread):
                 progress = int((iteration + 1) / self.max_iterations * 100)
                 self.progress_updated.emit(progress)
 
-        final_value = x**2 + 2*y**2 - 2*x - 4*y + 4
+        final_value = x**2 + 2 * y**2 - 2 * x - 4 * y + 4
 
         results.append("Convex Optimization Example:")
         results.append("Minimize: x² + 2y² - 2x - 4y + 4")
@@ -192,7 +213,9 @@ class SmaleComputationThread(QThread):
         results.append(f"Iterations: {min(iteration + 1, self.max_iterations)}")
         results.append("")
         results.append("Note: Many convex optimization problems are solvable in")
-        results.append("polynomial time using interior point methods or other algorithms.")
+        results.append(
+            "polynomial time using interior point methods or other algorithms."
+        )
 
         return results
 
@@ -252,7 +275,9 @@ class SmaleComputationThread(QThread):
         results = []
         results.append("Problem 4: Distance to Ill-posedness")
         results.append("-" * 40)
-        results.append("Measuring how close a well-posed problem is to being ill-posed.")
+        results.append(
+            "Measuring how close a well-posed problem is to being ill-posed."
+        )
         results.append("")
         results.append("This problem concerns quantifying the stability of")
         results.append("mathematical problems under small perturbations.")
@@ -297,7 +322,9 @@ class SmaleComputationThread(QThread):
         results = []
         results.append("Problem 5: Polynomial Condition Numbers")
         results.append("-" * 40)
-        results.append("Average condition number of polynomials with random coefficients.")
+        results.append(
+            "Average condition number of polynomials with random coefficients."
+        )
         results.append("")
         results.append("This problem studies the typical conditioning of polynomials")
         results.append("when coefficients are chosen randomly.")
@@ -318,7 +345,9 @@ class SmaleComputationThread(QThread):
 
                 # Generate random polynomial coefficients
                 coeffs = np.random.uniform(-1, 1, degree + 1)
-                coeffs[degree] = max(abs(coeffs[degree]), 0.1)  # Ensure leading coefficient non-zero
+                coeffs[degree] = max(
+                    abs(coeffs[degree]), 0.1
+                )  # Ensure leading coefficient non-zero
 
                 # Compute condition number (simplified)
                 # For a polynomial p(z) = sum c_k z^k, the condition number
@@ -335,7 +364,9 @@ class SmaleComputationThread(QThread):
             if condition_numbers[degree]:
                 avg_cond = np.mean(condition_numbers[degree])
                 std_cond = np.std(condition_numbers[degree])
-                results.append(f"Degree {degree}: Average condition = {avg_cond:.2f} ± {std_cond:.2f}")
+                results.append(
+                    f"Degree {degree}: Average condition = {avg_cond:.2f} ± {std_cond:.2f}"
+                )
         results.append("")
         results.append("Note: The condition number of a polynomial measures how")
         results.append("sensitive its roots are to perturbations in coefficients.")
@@ -366,7 +397,7 @@ class SmaleComputationThread(QThread):
             ([2, 2], "2 polynomials, degrees 2,2"),
             ([2, 3], "2 polynomials, degrees 2,3"),
             ([2, 2, 2], "3 polynomials, degrees 2,2,2"),
-            ([3, 3, 3], "3 polynomials, degrees 3,3,3")
+            ([3, 3, 3], "3 polynomials, degrees 3,3,3"),
         ]
 
         results.append("Bezout Number Examples:")
@@ -427,7 +458,9 @@ class SmaleComputationThread(QThread):
             if condition_stats[size]:
                 avg_cond = np.mean(condition_stats[size])
                 max_cond = np.max(condition_stats[size])
-                results.append(f"Size {size}x{size*2}: Average condition = {avg_cond:.2f}, Max = {max_cond:.2f}")
+                results.append(
+                    f"Size {size}x{size*2}: Average condition = {avg_cond:.2f}, Max = {max_cond:.2f}"
+                )
         results.append("")
         results.append("Note: The condition number of an LP problem measures")
         results.append("how sensitive the optimal solution is to perturbations")
@@ -513,15 +546,17 @@ class SmaleComputationThread(QThread):
         results.append("-----|------------|-------------------|-------------------")
 
         for n in sizes:
-            naive = n ** 3
-            strassen = int(n ** 2.81)
-            williams = int(n ** 2.37)
+            naive = n**3
+            strassen = int(n**2.81)
+            williams = int(n**2.37)
 
             results.append("4")
 
         results.append("")
         results.append("The current best bound is O(n^{2.37}) by Williams (2014).")
-        results.append("Conjecture: The true complexity is O(n²) or O(n^{2+ε}) for any ε>0.")
+        results.append(
+            "Conjecture: The true complexity is O(n²) or O(n^{2+ε}) for any ε>0."
+        )
 
         return results
 
@@ -605,7 +640,7 @@ class SmaleComputationThread(QThread):
         examples = [
             ("x³ - 1", "(x-1)(x² + x + 1)"),
             ("x⁴ - 1", "(x²-1)(x²+1) = (x-1)(x+1)(x²+1)"),
-            ("x⁴ + x³ + x² + x + 1", "Irreducible over Q")
+            ("x⁴ + x³ + x² + x + 1", "Irreducible over Q"),
         ]
 
         results.append("Polynomial Factoring Examples:")
@@ -613,7 +648,9 @@ class SmaleComputationThread(QThread):
         for poly, factors in examples:
             results.append(f"{poly} = {factors}")
         results.append("")
-        results.append("Note: Polynomial factoring is polynomial-time over algebraically")
+        results.append(
+            "Note: Polynomial factoring is polynomial-time over algebraically"
+        )
         results.append("closed fields, but the complexity bounds are not tight.")
 
         return results
@@ -643,7 +680,9 @@ class SmaleComputationThread(QThread):
             results.append(f"{n} = {' × '.join(map(str, factors))}")
         results.append("")
         results.append("Note: Factoring large integers (200+ digits) is believed")
-        results.append("to be hard, but no proof exists. This underlies modern cryptography.")
+        results.append(
+            "to be hard, but no proof exists. This underlies modern cryptography."
+        )
 
         return results
 
@@ -729,7 +768,9 @@ class SmaleComputationThread(QThread):
         results.append("Complexity of discrete logarithm on elliptic curves.")
         results.append("")
         results.append("This problem underlies elliptic curve cryptography (ECC).")
-        results.append("ECC can use smaller key sizes than RSA for equivalent security.")
+        results.append(
+            "ECC can use smaller key sizes than RSA for equivalent security."
+        )
         results.append("")
         results.append("Implementation: Basic elliptic curve operations")
         results.append("")
@@ -788,8 +829,12 @@ class SmaleComputationThread(QThread):
         results.append("Does there exist an algorithm to solve Diophantine equations?")
         results.append("")
         results.append("Hilbert's 10th problem asked for an algorithm to")
-        results.append("determine whether a Diophantine equation has integer solutions.")
-        results.append("Yuri Matiyasevich proved in 1970 that no such algorithm exists.")
+        results.append(
+            "determine whether a Diophantine equation has integer solutions."
+        )
+        results.append(
+            "Yuri Matiyasevich proved in 1970 that no such algorithm exists."
+        )
         results.append("")
         results.append("Implementation: Diophantine equation examples")
         results.append("")
@@ -799,7 +844,7 @@ class SmaleComputationThread(QThread):
         examples = [
             ("x² + y² = z²", "Solutions exist (Pythagorean triples)"),
             ("x³ + y³ = z³", "No non-trivial solutions (Fermat's Last Theorem)"),
-            ("xⁿ + yⁿ = zⁿ for n>2", "No solutions (Fermat's Last Theorem)")
+            ("xⁿ + yⁿ = zⁿ for n>2", "No solutions (Fermat's Last Theorem)"),
         ]
 
         results.append("Diophantine Equation Examples:")
@@ -807,8 +852,12 @@ class SmaleComputationThread(QThread):
         for equation, status in examples:
             results.append(f"{equation}: {status}")
         results.append("")
-        results.append("Hilbert's 10th Problem was negatively solved by Matiyasevich (1970)")
-        results.append("using the concept of Diophantine sets and recursive enumerability.")
+        results.append(
+            "Hilbert's 10th Problem was negatively solved by Matiyasevich (1970)"
+        )
+        results.append(
+            "using the concept of Diophantine sets and recursive enumerability."
+        )
 
         return results
 
@@ -875,7 +924,9 @@ class SmaleProblemsWidget(QWidget):
         # Max iterations
         iterations_layout = QHBoxLayout()
         iterations_label = QLabel("Max Iterations:")
-        iterations_label.setToolTip("Maximum number of iterations for iterative methods")
+        iterations_label.setToolTip(
+            "Maximum number of iterations for iterative methods"
+        )
         iterations_layout.addWidget(iterations_label)
         self.iterations_input = QSpinBox()
         self.iterations_input.setRange(100, 10000)
@@ -920,7 +971,11 @@ class SmaleProblemsWidget(QWidget):
                 raise ValueError("Max iterations too low (min: 100)")
 
             # Check if computation already running
-            if hasattr(self, 'computation_thread') and self.computation_thread and self.computation_thread.isRunning():
+            if (
+                hasattr(self, "computation_thread")
+                and self.computation_thread
+                and self.computation_thread.isRunning()
+            ):
                 raise ValueError("Computation already in progress")
 
             self.progress_bar.setValue(0)
@@ -951,12 +1006,12 @@ class SmaleProblemsWidget(QWidget):
         """Handle computation completion."""
         # Store results for export
         self.results_data = {
-            'problem': f"Smale's Problem {self.problem_input.value()}",
-            'problem_number': self.problem_input.value(),
-            'precision': self.precision_input.value(),
-            'max_iterations': self.iterations_input.value(),
-            'results_text': self.results_preview.toPlainText(),
-            'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
+            "problem": f"Smale's Problem {self.problem_input.value()}",
+            "problem_number": self.problem_input.value(),
+            "precision": self.precision_input.value(),
+            "max_iterations": self.iterations_input.value(),
+            "results_text": self.results_preview.toPlainText(),
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
     def get_results(self):
@@ -966,16 +1021,16 @@ class SmaleProblemsWidget(QWidget):
     def get_parameters(self):
         """Get current parameter values."""
         return {
-            'problem_number': self.problem_input.value(),
-            'precision': self.precision_input.value(),
-            'max_iterations': self.iterations_input.value()
+            "problem_number": self.problem_input.value(),
+            "precision": self.precision_input.value(),
+            "max_iterations": self.iterations_input.value(),
         }
 
     def set_parameters(self, parameters):
         """Set parameter values from saved data."""
-        if 'problem_number' in parameters:
-            self.problem_input.setValue(parameters['problem_number'])
-        if 'precision' in parameters:
-            self.precision_input.setValue(parameters['precision'])
-        if 'max_iterations' in parameters:
-            self.iterations_input.setValue(parameters['max_iterations'])
+        if "problem_number" in parameters:
+            self.problem_input.setValue(parameters["problem_number"])
+        if "precision" in parameters:
+            self.precision_input.setValue(parameters["precision"])
+        if "max_iterations" in parameters:
+            self.iterations_input.setValue(parameters["max_iterations"])

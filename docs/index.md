@@ -108,7 +108,6 @@ TPT Millennium is designed for serious mathematical research:
 - **Research Training**: Learn computational mathematics techniques
 
 ### Citizen Science
-- **Distributed Computing**: Contribute computational power to research
 - **Problem Exploration**: Help verify mathematical conjectures
 - **Open Research**: Participate in open mathematical research
 
@@ -139,7 +138,7 @@ tpt-millennium/
 ## 🧪 Quality Assurance
 
 ### Testing
-- **33 Automated Tests**: Comprehensive test coverage
+- **Automated Test Suite**: Unit, known-answer, golden-output and headless smoke tests (`python run_tests.py`)
 - **Cross-Platform**: Tested on Windows, macOS, and Linux
 - **Mathematical Validation**: Algorithms verified against known results
 - **Performance Testing**: Benchmarking and optimization validation
@@ -166,7 +165,7 @@ We welcome contributions from mathematicians, computer scientists, and enthusias
 ### Development Setup
 ```bash
 # Clone the repository
-git clone https://github.com/tpt-millennium/tpt-millennium.git
+git clone https://github.com/tpt-solutions/tpt-millenium.git
 cd tpt-millennium
 
 # Install development dependencies
@@ -201,8 +200,8 @@ This project is licensed under the MIT License - see the [LICENSE](about/license
 ## 📞 Contact
 
 - **GitHub**: [tpt-millennium/tpt-millennium](https://github.com/tpt-millennium/tpt-millennium)
-- **Issues**: [Report bugs or request features](https://github.com/tpt-millennium/tpt-millennium/issues)
-- **Discussions**: [Join community discussions](https://github.com/tpt-millennium/tpt-millennium/discussions)
+- **Issues**: [Report bugs or request features](https://github.com/tpt-solutions/tpt-millenium/issues)
+- **Discussions**: [Join community discussions](https://github.com/tpt-solutions/tpt-millenium/discussions)
 
 ---
 

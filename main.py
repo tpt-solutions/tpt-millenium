@@ -4,16 +4,19 @@ TPT Millennium - Theoretical Problems Toolkit
 A desktop application for computational exploration of major mathematical problems.
 """
 
-import sys
 import os
+import sys
 from pathlib import Path
 
 # Add current directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QApplication
+
 from gui.main_window import MainWindow
+from version import __version__
+
 
 def main():
     """Main application entry point."""
@@ -24,7 +27,7 @@ def main():
 
     app = QApplication(sys.argv)
     app.setApplicationName("TPT Millennium")
-    app.setApplicationVersion("1.0.0")
+    app.setApplicationVersion(__version__)
     app.setOrganizationName("TPT Millennium Project")
 
     # Create and show main window
@@ -32,6 +35,7 @@ def main():
     window.show()
 
     return app.exec()
+
 
 if __name__ == "__main__":
     sys.exit(main())

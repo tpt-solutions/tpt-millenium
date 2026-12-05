@@ -1,0 +1,46 @@
+Starting Waring's Problem Analysis
+Power k = 3
+Testing up to n = 50
+
+Computed g(3) ≤ 9 for n ≤ 50
+Computation time: 0.00 seconds
+
+Distribution of terms needed:
+  1 terms: 3 numbers (6.0%)
+  2 terms: 5 numbers (10.0%)
+  3 terms: 7 numbers (14.0%)
+  4 terms: 8 numbers (16.0%)
+  5 terms: 9 numbers (18.0%)
+  6 terms: 8 numbers (16.0%)
+  7 terms: 6 numbers (12.0%)
+  8 terms: 3 numbers (6.0%)
+  9 terms: 1 numbers (2.0%)
+
+INTERESTING FINDINGS:
+• Available 3-th powers up to 50: [1, 8, 27]
+  (Largest base: 3, total powers: 3)
+• Theoretical upper bound g(3) ≤ 8 (rough estimate)
+• Numbers requiring maximum 9 terms: [23]
+• Perfect 3-th powers found: [1, 8, 27]
+
+Example representations (optimal decompositions):
+1 = 1^3 (1 terms)
+2 = 1^3 + 1^3 (2 terms)
+3 = 1^3 + 1^3 + 1^3 (3 terms)
+4 = 1^3 + 1^3 + 1^3 + 1^3 (4 terms)
+5 = 1^3 + 1^3 + 1^3 + 1^3 + 1^3 (5 terms)
+6 = 1^3 + 1^3 + 1^3 + 1^3 + 1^3 + 1^3 (6 terms)
+7 = 1^3 + 1^3 + 1^3 + 1^3 + 1^3 + 1^3 + 1^3 (7 terms)
+8 = 2^3 (1 terms)
+9 = 1^3 + 2^3 (2 terms)
+10 = 1^3 + 1^3 + 2^3 (3 terms)
+11 = 1^3 + 1^3 + 1^3 + 2^3 (4 terms)
+12 = 1^3 + 1^3 + 1^3 + 1^3 + 2^3 (5 terms)
+13 = 1^3 + 1^3 + 1^3 + 1^3 + 1^3 + 2^3 (6 terms)
+14 = 1^3 + 1^3 + 1^3 + 1^3 + 1^3 + 1^3 + 2^3 (7 terms)
+15 = 1^3 + 1^3 + 1^3 + 1^3 + 1^3 + 1^3 + 1^3 + 2^3 (8 terms)
+16 = 2^3 + 2^3 (2 terms)
+17 = 1^3 + 2^3 + 2^3 (3 terms)
+18 = 1^3 + 1^3 + 2^3 + 2^3 (4 terms)
+19 = 1^3 + 1^3 + 1^3 + 2^3 + 2^3 (5 terms)
+20 = 1^3 + 1^3 + 1^3 + 1^3 + 2^3 + 2^3 (6 terms)

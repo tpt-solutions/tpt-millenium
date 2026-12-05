@@ -25,8 +25,8 @@ RUN apt-get update && apt-get install -y \
     libqt6gui6 \
     libqt6widgets6 \
     libqt6core6 \
-    libgl1-mesa-glx \
-    libegl1-mesa \
+    libgl1 \
+    libegl1 \
     libx11-xcb1 \
     libxcb-glx0 \
     # Additional dependencies
