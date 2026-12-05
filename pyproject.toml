@@ -16,7 +16,11 @@ dependencies = [
     "sympy>=1.12.0",
     "pandas>=2.0.0",
     "mpmath>=1.3.0",
-    "reportlab>=4.0.0",
+    # reportlab 4.4.3+ calls hashlib.md5(usedforsecurity=...), which Python 3.8 rejects.
+    "reportlab>=4.0.0,<4.4.3; python_version < '3.9'",
+    # reportlab 5.1.0+ requires Python 3.10; 5.0.x still supports 3.9.
+    "reportlab>=4.0.0,<5.1.0; python_version < '3.10'",
+    "reportlab>=4.0.0; python_version >= '3.10'",
     "psutil>=5.9.0",
 ]
 
