@@ -166,6 +166,7 @@ jobs:
         pyinstaller --onefile --windowed --name=tpt_millennium main.py
 
     - name: Create portable package
+      shell: bash
       run: |
         mkdir portable_package
         cp dist/${{ matrix.executable_name }} portable_package/
